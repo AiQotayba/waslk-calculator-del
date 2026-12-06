@@ -25,7 +25,7 @@ body{font-family:"Airbnb Cereal VF",Circular,-apple-system,"Segoe UI",Tahoma,"No
 const {useState,useEffect,useRef,useMemo}=React;
 const fmt=(n,d=2)=>isFinite(n)?Number(n).toLocaleString('en-US',{maximumFractionDigits:d}):'—';
 const hav=(a,b)=>{const r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng),h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return 12742*Math.asin(Math.sqrt(h))};
-const DEF={price:12000,cmode:'kmpl',cons:12,salary:2500000,days:26,hrs:8,autoT:true,tmin:30,maint:300000,mkm:3000,extra:0,alloc:'eq',retEnd:false,manKm:''};
+const DEF={price:185,cmode:'kmpl',cons:20,salary:30000,days:26,hrs:8,autoT:true,tmin:30,maint:3000,mkm:1000,extra:0,alloc:'eq',retEnd:false,manKm:''};
 const ADEF={store:'',cust:'',cLat:35.9306,cLng:36.6339,cityR:3,z2:30,m1:3,m2:1.5,m3:1.5,start:9,end:17};
 const NAMES=['المسار','الوقود','الموظف','الصيانة','الملخص'];
 const nid=()=>Date.now()+Math.random();
@@ -134,7 +134,7 @@ function ApiTab({A,setA,f,store}){
 /* ---- main app ---- */
 function App(){
  const [tab,setTab]=useState('calc'),[step,setStep]=useState(0),[mode,setMode]=useState('store');
- const [pts,setPts]=useLS('waslk2-pts',[]),[f,setF]=useLS('waslk2-f',DEF),[A,setA]=useLS('waslk2-api',ADEF);
+ const [pts,setPts]=useLS('waslk2-pts',[]),[f,setF]=useLS('waslk3-f',DEF),[A,setA]=useLS('waslk2-api',ADEF);
  const [route,setRoute]=useState(null),[rErr,setRErr]=useState(''),[marg,setMarg]=useState({}),[busy,setBusy]=useState(false);
  G.A=A;G.f=f;
  const store=pts.find(p=>p.type==='store');
