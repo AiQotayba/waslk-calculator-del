@@ -24,10 +24,8 @@ body{font-family:"Airbnb Cereal VF",Circular,-apple-system,"Segoe UI",Tahoma,"No
 <script type="text/babel">
 const {useState,useEffect,useRef,useMemo}=React;
 const fmt=(n,d=2)=>isFinite(n)?Number(n).toLocaleString('en-US',{maximumFractionDigits:d}):'—';
+const CFG={price:185,cmode:'kmpl',cons:20,salary:30000,days:26,hrs:8,maint:3000,mkm:1000,extra:0,wait:5,cLat:35.9306,cLng:36.6339,cityR:3,z2:30,m1:3,m2:1.5,m3:1.5,start:9,end:17,park1:'35.933124, 36.623429',park2:'35.933124, 36.623429'};
 const hav=(a,b)=>{const r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng),h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return 12742*Math.asin(Math.sqrt(h))};
-const DEF={price:185,cmode:'kmpl',cons:20,salary:30000,days:26,hrs:8,autoT:true,tmin:30,maint:3000,mkm:1000,extra:0,alloc:'eq',retEnd:false,manKm:''};
-const ADEF={store:'',cust:'',cLat:35.9306,cLng:36.6339,cityR:3,z2:30,m1:3,m2:1.5,m3:1.5,start:9,end:17};
-const NAMES=['المسار','الوقود','الموظف','الصيانة','الملخص'];
 const nid=()=>Date.now()+Math.random();
 const pl=s=>{const m=String(s).match(/(-?\d+(?:\.\d+)?)\s*[,،\s]\s*(-?\d+(?:\.\d+)?)/);return m?{lat:+m[1],lng:+m[2]}:null};
 const loc=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
@@ -71,179 +69,110 @@ const Row=({a,b,tot})=><tr className={tot?'border-t-2 border-neutral-900 font-ex
 const Hero=({s,v,u})=><div className="text-center py-9"><small className="block text-neutral-500 font-semibold">{s}</small><b className="block text-6xl tracking-tighter my-1.5">{v}</b><span className="text-neutral-500">{u}</span></div>;
 const Chk=({l,...p})=><label className="flex items-center gap-2 mt-4 font-semibold"><input type="checkbox" className="w-5 h-5 accent-neutral-900" {...p}/>{l}</label>;
 
-/* ---- API quote ---- */
-async function quoteApi(st,cu,when,A,f){
- try{const r=await osrm([st,cu],true),co=r.geometry.coordinates,km=r.distance/1000;
-  let G=0;const seg=[];for(let i=1;i<co.length;i++){const a={lat:co[i-1][1],lng:co[i-1][0]},b={lat:co[i][1],lng:co[i][0]},d=hav(a,b);G+=d;seg.push([d,{lat:(a.lat+b.lat)/2,lng:(a.lng+b.lng)/2}])}
-  const k=G?km/G:1,z=[0,0,0],M=[+A.m1,+A.m2,+A.m3],C={lat:+A.cLat,lng:+A.cLng};
-  seg.forEach(([d,m])=>{const c=hav(m,C);z[c<=+A.cityR?0:c<=+A.z2?1:2]+=d*k});
-  const min=z.reduce((s,x,i)=>s+x*M[i],0);
-  const liters=f.cmode==='kmpl'?km/+f.cons:km*+f.cons/100,fuel=liters*+f.price,emp=+f.salary/+f.days/+f.hrs*min/60,maint=+f.maint/+f.mkm*km,extra=+f.extra||0;
+/* ---- quote ---- */
+function legInfo(r,A){const co=r.geometry.coordinates,km=r.distance/1000;let G=0;const seg=[];
+ for(let i=1;i<co.length;i++){const a={lat:co[i-1][1],lng:co[i-1][0]},b={lat:co[i][1],lng:co[i][0]},d=hav(a,b);G+=d;seg.push([d,{lat:(a.lat+b.lat)/2,lng:(a.lng+b.lng)/2}])}
+ const k=G?km/G:1,z=[0,0,0],C={lat:+A.cLat,lng:+A.cLng},M=[+A.m1,+A.m2,+A.m3];
+ seg.forEach(([d,m])=>{const c=hav(m,C);z[c<=+A.cityR?0:c<=+A.z2?1:2]+=d*k});
+ return{km,z,min:z.reduce((s,x,i)=>s+x*M[i],0)}}
+async function quoteApi(P,when,A){
+ try{const pts=[P.courier,P.store,P.cust,P.ret];
+  const [a,b,c]=(await Promise.all([0,1,2].map(i=>osrm([pts[i],pts[i+1]],true)))).map(r=>legInfo(r,A));
+  const wait=+A.wait||0,km=a.km+b.km+c.km,z=[0,1,2].map(i=>a.z[i]+b.z[i]+c.z[i]),toCust=a.min+wait+b.min,cycle=toCust+c.min;
+  const liters=A.cmode==='kmpl'?km/+A.cons:km*+A.cons/100,fuel=liters*+A.price,emp=+A.salary/+A.days/+A.hrs*cycle/60,maint=+A.maint/+A.mkm*km,extra=+A.extra||0;
   const s=+A.start,e=+A.end,DAY=864e5,at=(d,x)=>{const y=new Date(d);y.setHours(x,0,0,0);return y};
   let begin=new Date(when),why='now';
   if(begin<at(begin,s)){begin=at(begin,s);why='before'}else if(begin>=at(begin,e)){begin=at(+begin+DAY,s);why='after'}
-  let eta=new Date(+begin+min*6e4);
-  if(eta>at(begin,e)&&why!=='after'){begin=at(+begin+DAY,s);eta=new Date(+begin+min*6e4);why='short'}
-  const same=eta.toDateString()===new Date(when).toDateString(),tom=eta.toDateString()===new Date(+new Date(when)+DAY).toDateString();
+  let eta=new Date(+begin+toCust*6e4);
+  if(eta>at(begin,e)&&why!=='after'){begin=at(+begin+DAY,s);eta=new Date(+begin+toCust*6e4);why='short'}
+  const end=new Date(+begin+cycle*6e4),same=eta.toDateString()===new Date(when).toDateString(),tom=eta.toDateString()===new Date(+new Date(when)+DAY).toDateString();
   const dn=tom?'غداً':eta.toLocaleDateString('ar',{weekday:'long'});
   const message=same?(why==='before'?`الدوام يبدأ ${s}:00، سيصلك طلبك اليوم تقريباً الساعة ${hh(eta)}`:`سيصلك طلبك اليوم تقريباً الساعة ${hh(eta)}`)
    :why==='short'?`الوقت المتبقي من دوام اليوم لا يكفي، سيصلك طلبك ${dn} تقريباً الساعة ${hh(eta)}`
    :`الطلب خارج أوقات الدوام (${s}:00–${e}:00)، سيصلك ${dn} تقريباً الساعة ${hh(eta)}`;
   const R=x=>Math.round(x*100)/100;
-  return{ok:true,distance_km:R(km),duration_min:R(min),zones_km:{city:R(z[0]),outside:R(z[1]),far:R(z[2])},
+  return{ok:true,minutes:{to_store:R(a.min),store_wait:R(wait),to_customer:R(b.min),return:R(c.min),until_delivery:R(toCust),total_cycle:R(cycle)},
+   distance_km:{total:R(km),to_store:R(a.km),to_customer:R(b.km),return:R(c.km)},zones_km:{city:R(z[0]),outside:R(z[1]),far:R(z[2])},
    cost:{fuel:Math.round(fuel),employee:Math.round(emp),maintenance:Math.round(maint),extra:Math.round(extra),total:Math.round(fuel+emp+maint+extra)},
-   start_at:begin.toISOString(),eta:eta.toISOString(),delivery_today:same,message}
+   start_at:begin.toISOString(),eta_customer:eta.toISOString(),cycle_end:end.toISOString(),delivery_today:same,message,
+   cycle_message:`ينتهي العامل من الطلب ويعود تقريباً الساعة ${hh(end)}`}
  }catch(err){return{ok:false,error:'تعذّر حساب المسار: '+err.message}}}
-const G={};window.waslkQuote=(st,cu,when)=>quoteApi(typeof st==='string'?pl(st):st,typeof cu==='string'?pl(cu):cu,when?new Date(when):new Date(),G.A,G.f);
+const G={};
+window.waslkQuote=(c,s,u,ret,when)=>{const q=x=>typeof x==='string'?pl(x):x,r=ret==='park1'||ret==='park2'?pl(G.cfg[ret]):q(ret);
+ return quoteApi({courier:q(c),store:q(s),cust:q(u),ret:r},when?new Date(when):new Date(),G.cfg)};
 
-function ApiTab({A,setA,f,store}){
- const [when,setWhen]=useState(loc(new Date())),[pick,setPick]=useState('store'),[q,setQ]=useState(null);
- useEffect(()=>{if(!A.store&&store)setA(a=>({...a,store:store.lat.toFixed(6)+', '+store.lng.toFixed(6)}))},[]);
- const st=pl(A.store),cu=pl(A.cust);
- useEffect(()=>{if(!st||!cu){setQ(null);return}let dead=false;setQ('...');
-  const t=setTimeout(async()=>{const r=await quoteApi(st,cu,new Date(when),A,f);if(!dead)setQ(r)},400);return()=>{dead=true;clearTimeout(t)}},[A,f,when]);
- const put=(w,lat,lng)=>setA(a=>({...a,[w]:lat.toFixed(6)+', '+lng.toFixed(6)}));
- const markers=useMemo(()=>[st&&{...st,type:'store',id:'store'},cu&&{...cu,type:'customer',n:1,id:'cust'}].filter(Boolean),[A.store,A.cust]);
- const circles=useMemo(()=>[{lat:+A.cLat,lng:+A.cLng,r:+A.cityR,color:'#FF385C',w:2,fill:1},{lat:+A.cLat,lng:+A.cLng,r:+A.z2,color:'#222',w:1,dash:'6'}],[A.cLat,A.cLng,A.cityR,A.z2]);
- const SET=[['cLat','خط عرض مركز المدينة'],['cLng','خط طول مركز المدينة'],['cityR','نصف قطر المدينة (كم)'],['z2','حدّ المنطقة الثانية من المركز (كم)'],['m1','دقيقة/كم — داخل المدينة'],['m2','دقيقة/كم — خارج المدينة'],['m3','دقيقة/كم — المناطق البعيدة'],['start','بداية الدوام (ساعة)'],['end','نهاية الدوام (ساعة)']];
- return <div><Head s="اختبار الأماكن" t="API"/>
-  <div className="grid md:grid-cols-[360px_1fr] gap-5">
+const RET=[['park1','حديقة التحرير'],['park2','حديقة المشتل']];
+const DIR='https://www.google.com/maps/dir/';
+function ApiTab({cfg,setTab}){
+ const [P,setP]=useLS('waslk4-pts',{courier:'',store:'',cust:'',ret:'park1'});
+ const [when,setWhen]=useState(loc(new Date())),[pick,setPick]=useState('courier'),[q,setQ]=useState(null);
+ const pt={courier:pl(P.courier),store:pl(P.store),cust:pl(P.cust),ret:pl(cfg[P.ret])};
+ const ready=pt.courier&&pt.store&&pt.cust&&pt.ret;
+ useEffect(()=>{if(!ready){setQ(null);return}let dead=false;setQ('...');
+  const t=setTimeout(async()=>{const r=await quoteApi(pt,new Date(when),cfg);if(!dead)setQ(r)},400);return()=>{dead=true;clearTimeout(t)}},[P,cfg,when]);
+ const put=(w,lat,lng)=>setP(a=>({...a,[w]:lat.toFixed(6)+', '+lng.toFixed(6)}));
+ const NEXT={courier:'store',store:'cust',cust:'cust'};
+ const markers=useMemo(()=>[pt.courier&&{...pt.courier,type:'waypoint',n:'عامل',id:'courier'},pt.store&&{...pt.store,type:'store',id:'store'},pt.cust&&{...pt.cust,type:'customer',n:'عميل',id:'cust'},pt.ret&&{...pt.ret,type:'return',n:'عودة',id:'ret'}].filter(Boolean),[P,cfg.park1,cfg.park2]);
+ const circles=useMemo(()=>[{lat:+cfg.cLat,lng:+cfg.cLng,r:+cfg.cityR,color:'#FF385C',w:2,fill:1},{lat:+cfg.cLat,lng:+cfg.cLng,r:+cfg.z2,color:'#222',w:1,dash:'6'}],[cfg.cLat,cfg.cLng,cfg.cityR,cfg.z2]);
+ const D=d=>{const x=new Date(d),w=new Date(when);return hh(x)+(x.toDateString()===w.toDateString()?'':' ('+(x.toDateString()===new Date(+w+864e5).toDateString()?'غداً':x.toLocaleDateString('ar',{weekday:'long'}))+')')};
+ return <div><Head s="احسب الوقت والتكلفة" t="API"/>
+  <div className="grid md:grid-cols-[380px_1fr] gap-5">
    <Panel>
-    <div className="flex gap-2"><Btn on={pick==='store'} onClick={()=>setPick('store')}>تحديد المتجر</Btn><Btn on={pick==='cust'} onClick={()=>setPick('cust')}>تحديد العميل</Btn></div>
-    <Fld l="المتجر (lat, lng)"><Inp value={A.store} onChange={e=>setA({...A,store:e.target.value})} placeholder="35.9300, 36.6300"/></Fld>
-    <Fld l="العميل (lat, lng)"><Inp value={A.cust} onChange={e=>setA({...A,cust:e.target.value})} placeholder="35.9500, 36.6500"/></Fld>
+    <div className="flex flex-wrap gap-2">{[['courier','العامل'],['store','المتجر'],['cust','العميل']].map(([k,l])=><Btn key={k} on={pick===k} onClick={()=>setPick(k)}>{l}</Btn>)}</div>
+    <p className="text-sm text-neutral-500 mt-3">اختر النقطة ثم انقر على الخريطة، أو اكتب الإحداثيات.</p>
+    {[['courier','العامل (نقطة الانطلاق)'],['store','المتجر'],['cust','العميل']].map(([k,l])=><Fld key={k} l={l}><Inp value={P[k]} onChange={e=>setP({...P,[k]:e.target.value})} placeholder="35.9300, 36.6300"/></Fld>)}
+    <Fld l="العودة إلى"><div className="flex gap-2">{RET.map(([k,l])=><Btn key={k} on={P.ret===k} onClick={()=>setP({...P,ret:k})}>{l}</Btn>)}</div></Fld>
+    {!pl(cfg[P.ret])&&<p className="text-sm text-red-700 font-semibold mt-2">موقع هذه الحديقة غير محدد. حدده مرة واحدة من <button className="underline" onClick={()=>setTab('set')}>الإعدادات</button>.</p>}
     <Fld l="وقت الطلب"><Inp type="datetime-local" value={when} onChange={e=>setWhen(e.target.value)}/></Fld>
-    <details className="mt-5"><summary className="cursor-pointer font-semibold">إعدادات المناطق والدوام</summary>
-     {SET.map(([k,l])=><Fld key={k} l={l}><Inp type="number" step="any" value={A[k]} onChange={e=>setA({...A,[k]:e.target.value})}/></Fld>)}</details>
-    <p className="text-sm text-neutral-500 mt-3">تستخدم التكلفة إعدادات الوقود والموظف والصيانة من الحاسبة.</p>
    </Panel>
-   <MapView markers={markers} circles={circles} h={480} onClick={(lat,lng)=>{put(pick,lat,lng);if(pick==='store')setPick('cust')}} onDrag={(id,lat,lng)=>put(id,lat,lng)}/>
+   <MapView markers={markers} circles={circles} h={520} onClick={(lat,lng)=>{put(pick,lat,lng);setPick(NEXT[pick])}} onDrag={(id,lat,lng)=>id!=='ret'&&put(id,lat,lng)}/>
   </div>
-  <Panel c="mt-5">{!st||!cu?<p className="text-neutral-500 text-sm">حدد المتجر والعميل على الخريطة أو بالإحداثيات.</p>
+  <Panel c="mt-5">{!ready?<p className="text-neutral-500 text-sm">حدد العامل والمتجر والعميل وحديقة العودة.</p>
    :q==='...'||!q?<p className="text-neutral-500 text-sm">جارٍ الحساب…</p>
    :!q.ok?<p className="text-red-700 font-semibold text-sm">{q.error}</p>:<div>
-    <div className="text-center py-8"><small className="block text-neutral-500 font-semibold">موعد التوصيل</small><b className="block text-3xl leading-snug mt-2">{q.message}</b></div>
+    <div className="text-center py-8"><small className="block text-neutral-500 font-semibold">موعد وصول الطلب للعميل</small><b className="block text-3xl leading-snug mt-2">{q.message}</b><p className="mt-3 text-neutral-500">{q.cycle_message} ({D(q.cycle_end)})</p></div>
     <table className="w-full"><tbody>
-     <Row a="المسافة" b={fmt(q.distance_km)+' كم'}/><Row a="مدة التوصيل" b={fmt(q.duration_min,0)+' دقيقة'}/>
+     <Row a="العامل ← المتجر" b={`${fmt(q.minutes.to_store,0)} د · ${fmt(q.distance_km.to_store)} كم`}/>
+     <Row a="الانتظار في المتجر" b={fmt(q.minutes.store_wait,0)+' د'}/>
+     <Row a="المتجر ← العميل" b={`${fmt(q.minutes.to_customer,0)} د · ${fmt(q.distance_km.to_customer)} كم`}/>
+     <Row a={'العودة ← '+RET.find(r=>r[0]===P.ret)[1]} b={`${fmt(q.minutes.return,0)} د · ${fmt(q.distance_km.return)} كم`}/>
+     <Row a="المدة حتى وصول الطلب للعميل" b={fmt(q.minutes.until_delivery,0)+' دقيقة'}/>
+     <Row a="مدة إغلاق الطلب (مع العودة)" b={fmt(q.minutes.total_cycle,0)+' دقيقة'}/>
+     <Row a="المسافة الكلية" b={fmt(q.distance_km.total)+' كم'}/>
      <Row a="داخل المدينة / خارجها / بعيد" b={`${fmt(q.zones_km.city)} / ${fmt(q.zones_km.outside)} / ${fmt(q.zones_km.far)} كم`}/>
      <Row a="الوقود" b={fmt(q.cost.fuel,0)}/><Row a="الموظف" b={fmt(q.cost.employee,0)}/><Row a="الصيانة" b={fmt(q.cost.maintenance,0)}/>
-     {q.cost.extra?<Row a="إضافي" b={fmt(q.cost.extra,0)}/>:null}<Row tot a="تكلفة الطلب (ل.س)" b={fmt(q.cost.total,0)}/></tbody></table>
+     {q.cost.extra?<Row a="إضافي" b={fmt(q.cost.extra,0)}/>:null}<Row tot a="تكلفة الطلب (شاملة العودة)" b={fmt(q.cost.total,0)}/></tbody></table>
     <details className="mt-4"><summary className="cursor-pointer font-semibold">JSON</summary><pre dir="ltr" className="overflow-auto bg-neutral-100 p-4 rounded-xl text-xs mt-2">{JSON.stringify(q,null,2)}</pre></details></div>}
   </Panel></div>}
 
-/* ---- main app ---- */
+function Settings({cfg,setCfg}){
+ const [pick,setPick]=useState('park1');
+ const N=(k,l)=><Fld l={l}><Inp type="number" step="any" value={cfg[k]} onChange={e=>setCfg({...cfg,[k]:e.target.value})}/></Fld>;
+ const Sec=({t,children})=><Panel c="mb-5"><h3 className="text-xl font-bold">{t}</h3><div className="grid sm:grid-cols-2 md:grid-cols-3 gap-x-4">{children}</div></Panel>;
+ const markers=useMemo(()=>RET.map(([k],i)=>pl(cfg[k])&&{...pl(cfg[k]),type:'return',n:RET[i][1],id:k}).filter(Boolean),[cfg.park1,cfg.park2]);
+ const put=(k,lat,lng)=>setCfg(c=>({...c,[k]:lat.toFixed(6)+', '+lng.toFixed(6)}));
+ return <div><Head s="تُحفظ تلقائياً" t="الإعدادات"/>
+  <Sec t="الوقود">{N('price','سعر لتر الوقود')}
+   <Fld l="طريقة إدخال الاستهلاك"><select className="w-full h-14 px-4 rounded-xl border border-neutral-300 bg-white" value={cfg.cmode} onChange={e=>setCfg({...cfg,cmode:e.target.value})}><option value="kmpl">كم / لتر</option><option value="l100">لتر / 100 كم</option></select></Fld>
+   {N('cons',cfg.cmode==='kmpl'?'الاستهلاك (كم / لتر)':'الاستهلاك (لتر / 100 كم)')}</Sec>
+  <Sec t="الموظف (حصة تشغيلية من الراتب)">{N('salary','الراتب الشهري')}{N('days','أيام العمل الشهرية')}{N('hrs','ساعات العمل اليومية')}</Sec>
+  <Sec t="الصيانة والمصاريف">{N('maint','تكلفة الصيانة الشهرية')}{N('mkm','متوسط المسافة الشهرية (كم)')}{N('extra','مصاريف إضافية لكل طلب')}</Sec>
+  <Sec t="الأزمنة والدوام">{N('wait','الانتظار في المتجر (دقيقة)')}{N('m1','دقيقة/كم — داخل المدينة')}{N('m2','دقيقة/كم — خارج المدينة')}{N('m3','دقيقة/كم — المناطق البعيدة')}{N('start','بداية الدوام (ساعة)')}{N('end','نهاية الدوام (ساعة)')}</Sec>
+  <Sec t="حدود المدينة">{N('cLat','خط عرض مركز المدينة')}{N('cLng','خط طول مركز المدينة')}{N('cityR','نصف قطر المدينة (كم)')}{N('z2','حدّ المنطقة الثانية من المركز (كم)')}</Sec>
+  <Panel><h3 className="text-xl font-bold">نقاط العودة</h3>
+   <p className="text-sm text-neutral-500 mt-1">حدد موقع كل حديقة مرة واحدة: اختر الحديقة ثم انقر على الخريطة.</p>
+   <div className="grid md:grid-cols-[360px_1fr] gap-5 mt-4"><div>
+    <div className="flex gap-2">{RET.map(([k,l])=><Btn key={k} on={pick===k} onClick={()=>setPick(k)}>{l}</Btn>)}</div>
+    {RET.map(([k,l])=><Fld key={k} l={l+' (lat, lng)'}><Inp value={cfg[k]} onChange={e=>setCfg({...cfg,[k]:e.target.value})} placeholder="35.9300, 36.6300"/></Fld>)}</div>
+    <MapView markers={markers} h={380} onClick={(lat,lng)=>put(pick,lat,lng)} onDrag={put}/></div></Panel></div>}
+
 function App(){
- const [tab,setTab]=useState('calc'),[step,setStep]=useState(0),[mode,setMode]=useState('store');
- const [pts,setPts]=useLS('waslk2-pts',[]),[f,setF]=useLS('waslk3-f',DEF),[A,setA]=useLS('waslk2-api',ADEF);
- const [route,setRoute]=useState(null),[rErr,setRErr]=useState(''),[marg,setMarg]=useState({}),[busy,setBusy]=useState(false);
- G.A=A;G.f=f;
- const store=pts.find(p=>p.type==='store');
- const coordOf=p=>p.type==='return'?store:p;
- const seq=useMemo(()=>{const a=pts.filter(p=>p.type!=='return'||store),s=a.slice();if(f.retEnd&&store&&a.length>1)s.push({type:'return',id:'end'});return s},[pts,f.retEnd]);
- const LBL=p=>p.type==='store'?'المتجر':p.type==='customer'?'عميل '+(pts.filter(q=>q.type==='customer').indexOf(p)+1):p.type==='waypoint'?'نقطة وسيطة':'عودة للمتجر';
- const key=JSON.stringify(seq.map(p=>{const c=coordOf(p);return[c.lat,c.lng]}));
- useEffect(()=>{let dead=false;setMarg({});
-  if(seq.length<2){setRoute(null);setRErr('');return}
-  setBusy(true);
-  const t=setTimeout(async()=>{try{const r=await osrm(seq.map(coordOf),true);if(dead)return;setRoute(r);setRErr('');
-   const cust=seq.filter(p=>p.type==='customer');
-   if(cust.length>1){const o={};await Promise.all(cust.map(async c=>{try{const x=await osrm(seq.filter(p=>p!==c).map(coordOf),false);o[c.id]=Math.max(0,(r.distance-x.distance)/1000)}catch(e){}}));if(!dead)setMarg(o)}
-  }catch(e){if(!dead){setRoute(null);setRErr(e.message)}}if(!dead)setBusy(false)},400);
-  return()=>{dead=true;clearTimeout(t)}},[key]);
-
- const addPoint=(type,lat,lng)=>{setPts(ps=>{if(type==='store'){const i=ps.findIndex(p=>p.type==='store');return i>=0?ps.map((p,k)=>k===i?{...p,lat,lng}:p):[{id:nid(),type,lat,lng},...ps]}return[...ps,{id:nid(),type,lat,lng}]});if(type==='store')setMode('customer')};
- const move=(id,d)=>setPts(ps=>{const i=ps.findIndex(p=>p.id===id),j=i+d,lo=ps[0]?.type==='store'?1:0;if(j<lo||j>=ps.length)return ps;const c=[...ps];[c[i],c[j]]=[c[j],c[i]];return c});
- const markers=useMemo(()=>pts.filter(p=>p.type!=='return').map(p=>({...p,n:seq.indexOf(p)+1})),[pts,seq]);
- const geo=route?route.geometry:null;
- const set=k=>e=>setF({...f,[k]:e.target.value});
-
- const C=useMemo(()=>{const manual=!route&&f.manKm!==''&&+f.manKm>0,km=route?route.distance/1000:manual?+f.manKm:NaN;
-  let air=0;for(let i=1;i<seq.length;i++)air+=hav(coordOf(seq[i-1]),coordOf(seq[i]));
-  const min=f.autoT&&route?route.duration/60:+f.tmin||0,liters=f.cmode==='kmpl'?km/+f.cons:km*+f.cons/100,fuel=liters*+f.price,
-   hourly=+f.salary/+f.days/+f.hrs,emp=hourly*min/60,mkm=+f.maint/+f.mkm,maint=mkm*km,extra=+f.extra||0,total=fuel+emp+maint+extra;
-  const cust=seq.filter(p=>p.type==='customer'),orders=cust.length,sw=cust.reduce((a,c)=>a+(marg[c.id]||0),0);
-  const mg=f.alloc==='marg'&&route&&orders>1&&sw>0&&cust.every(c=>marg[c.id]!==undefined);
-  const method=mg?'حسب المسافة الإضافية لكل طلب (الفرق بين مسافة الرحلة كاملة ومسافتها بدون هذا العميل، ثم توزيع نسبي)':f.alloc==='marg'?'بالتساوي (تعذّر حساب المسافة الإضافية — يتطلب مساراً عبر OSRM وأكثر من عميل)':'بالتساوي بين الطلبات';
-  const shares=cust.map((c,i)=>({n:'عميل '+(i+1),w:marg[c.id],cost:mg?total*marg[c.id]/sw:total/orders}));
-  return{manual,km,air,min,liters,fuel,hourly,emp,mkm,maint,extra,total,orders,perKm:total/km,perOrder:total/orders,shares,method,ok:isFinite(km)}},[route,f,seq,marg,pts]);
- const ok=C.ok;
-
- const stepUI=[
- <div className="grid md:grid-cols-[360px_1fr] gap-5">
-  <Panel>
-   <div className="flex flex-wrap gap-2">{[['store','المتجر'],['customer','+ عميل'],['waypoint','+ نقطة وسيطة']].map(([m,l])=><Btn key={m} on={mode===m} onClick={()=>setMode(m)}>{l}</Btn>)}</div>
-   <p className="text-sm text-neutral-500 mt-3">{{store:'انقر على الخريطة لتحديد المتجر.',customer:'انقر على الخريطة لإضافة عميل.',waypoint:'انقر على الخريطة لإضافة نقطة وسيطة.'}[mode]}</p>
-   <Fld l="إحداثيات يدوية (lat, lng) ثم Enter"><Inp placeholder="35.9300, 36.6300" onKeyDown={e=>{if(e.key!=='Enter')return;const c=pl(e.target.value);if(!c||Math.abs(c.lat)>90||Math.abs(c.lng)>180)return alert('صيغة غير صحيحة: lat, lng');addPoint(store?mode:'store',c.lat,c.lng);e.target.value=''}}/></Fld>
-   <div className="flex gap-2 mt-4"><Btn onClick={()=>store?setPts(ps=>[...ps,{id:nid(),type:'return'}]):alert('حدد المتجر أولاً')}>+ عودة للمتجر</Btn><Btn onClick={()=>confirm('مسح كل النقاط؟')&&(setPts([]),setMode('store'))}>مسح الكل</Btn></div>
-   <Chk l="العودة للمتجر في نهاية الرحلة" checked={f.retEnd} onChange={e=>setF({...f,retEnd:e.target.checked})}/>
-   <h3 className="mt-6 mb-2 font-bold text-lg">ترتيب التوقفات</h3>
-   {pts.length?pts.map((p,i)=>{const k=seq.indexOf(p),leg=k>0&&route&&route.legs[k-1]?` ← ${fmt(route.legs[k-1].distance/1000)} كم`:'';
-    return <div key={p.id} className="flex items-center gap-2 bg-neutral-100 rounded-xl px-3 py-3 mb-2 text-sm"><b>{i+1}</b>
-     <span className="flex-1">{LBL(p)}{p.type!=='return'&&<small className="text-neutral-500"> {p.lat.toFixed(4)}, {p.lng.toFixed(4)}</small>}{leg}</span>
-     {p.type!=='store'&&<><button className="w-7 h-7 rounded-full border bg-white" onClick={()=>move(p.id,-1)}>↑</button><button className="w-7 h-7 rounded-full border bg-white" onClick={()=>move(p.id,1)}>↓</button></>}
-     <button className="w-7 h-7 rounded-full border bg-white" onClick={()=>setPts(ps=>ps.filter(x=>x.id!==p.id))}>✕</button></div>}):<p className="text-sm text-neutral-500">لا توجد نقاط بعد.</p>}
-   <p className={`text-sm mt-3 ${rErr?'text-red-700 font-semibold':'text-neutral-500'}`}>{rErr?`تعذّر حساب المسار عبر OSRM (${rErr}). لن تُستبدل المسافة بالمسافة الجوية؛ أدخل مسافة الطريق يدوياً.`:busy?'جارٍ حساب مسار الطريق…':seq.length<2?(store?'أضف عميلاً واحداً على الأقل.':'حدد المتجر أولاً.'):'مسافة الطريق محسوبة عبر OSRM.'}</p>
-   {rErr&&<Fld l="مسافة الطريق يدوياً (كم) — مدخلة يدوياً"><Inp type="number" min="0" step="0.1" value={f.manKm} onChange={set('manKm')}/></Fld>}
-  </Panel>
-  <MapView markers={markers} geo={geo} h={600} onClick={(lat,lng)=>addPoint(mode,lat,lng)} onDrag={(id,lat,lng)=>setPts(ps=>ps.map(p=>p.id===id?{...p,lat,lng}:p))}/>
- </div>,
- <div className="max-w-lg">
-  <Fld l="سعر لتر الوقود (ل.س)"><Inp type="number" min="0" value={f.price} onChange={set('price')}/></Fld>
-  <Fld l="طريقة إدخال الاستهلاك"><select className="w-full h-14 px-4 rounded-xl border border-neutral-300 bg-white" value={f.cmode} onChange={set('cmode')}><option value="kmpl">كم / لتر</option><option value="l100">لتر / 100 كم</option></select></Fld>
-  <Fld l={f.cmode==='kmpl'?'الاستهلاك (كم / لتر)':'الاستهلاك (لتر / 100 كم)'}><Inp type="number" min="0" step="0.1" value={f.cons} onChange={set('cons')}/></Fld></div>,
- <div className="max-w-lg">
-  <Fld l="راتب الموظف الشهري (ل.س)"><Inp type="number" min="0" value={f.salary} onChange={set('salary')}/></Fld>
-  <Fld l="أيام العمل الشهرية"><Inp type="number" min="1" value={f.days} onChange={set('days')}/></Fld>
-  <Fld l="ساعات العمل اليومية"><Inp type="number" min="1" value={f.hrs} onChange={set('hrs')}/></Fld>
-  <Chk l="زمن الرحلة تلقائي من المسار" checked={f.autoT} onChange={e=>setF({...f,autoT:e.target.checked})}/>
-  <Fld l="زمن تنفيذ الرحلة (دقيقة)"><Inp type="number" min="0" disabled={f.autoT&&!!route} value={f.autoT&&route?Math.round(C.min):f.tmin} onChange={set('tmin')}/></Fld>
-  <p className="text-sm text-neutral-500 mt-3">حصة تشغيلية من الراتب، وليست مبلغاً إضافياً لكل طلب.</p></div>,
- <div className="max-w-lg">
-  <Fld l="تكلفة الصيانة الشهرية (ل.س)"><Inp type="number" min="0" value={f.maint} onChange={set('maint')}/></Fld>
-  <Fld l="متوسط المسافة الشهرية للمركبة (كم)"><Inp type="number" min="1" value={f.mkm} onChange={set('mkm')}/></Fld></div>,
- <div className="max-w-2xl mx-auto">
-  <div className="max-w-lg"><Fld l="مصاريف إضافية (ل.س)"><Inp type="number" min="0" value={f.extra} onChange={set('extra')}/></Fld></div>
-  {!ok&&<p className="text-red-700 font-semibold text-sm mt-4">المسافة غير متوفرة — لا يمكن حساب التكلفة.</p>}
-  <Hero s="التكلفة الإجمالية" v={ok?fmt(C.total,0):'—'} u="ليرة سورية"/>
-  <table className="w-full"><tbody><Row a="الوقود" b={ok?fmt(C.fuel,0):'—'}/><Row a="الموظف (حصة تشغيلية)" b={ok?fmt(C.emp,0):'—'}/><Row a="الصيانة" b={ok?fmt(C.maint,0):'—'}/><Row a="مصاريف إضافية" b={fmt(C.extra,0)}/><Row tot a="الإجمالي" b={ok?fmt(C.total,0):'—'}/></tbody></table>
-  <p className="text-sm text-neutral-500 mt-3">التكلفة لكل كم: {ok?fmt(C.perKm,0):'—'} · عدد العملاء: {C.orders} · متوسط تكلفة الطلب: {ok&&C.orders?fmt(C.perOrder,0):'—'}</p>
-  {C.orders>1&&<div><h3 className="mt-8 mb-3 text-xl font-bold">توزيع التكلفة على الطلبات</h3>
-   <select className="w-full h-14 px-4 rounded-xl border border-neutral-300 bg-white" value={f.alloc} onChange={set('alloc')}><option value="eq">بالتساوي بين الطلبات</option><option value="marg">حسب المسافة الإضافية التي سببها كل طلب</option></select>
-   <p className="text-sm text-neutral-500 mt-3">الطريقة المطبقة: {C.method}</p>
-   {ok&&<table className="w-full"><tbody>{C.shares.map(s=><tr key={s.n} className="border-b border-neutral-100"><td className="py-4 px-2">{s.n}</td><td className="py-4 px-2 text-end text-neutral-500">{s.w!==undefined?fmt(s.w)+' كم إضافي':''}</td><td className="py-4 px-2 text-end tabular-nums">{fmt(s.cost,0)}</td></tr>)}</tbody></table>}</div>}
-  <div className="mt-8"><Btn pri onClick={()=>setTab('rep')}>عرض التقرير النهائي</Btn></div></div>];
-
- const tabs=[['calc','الحاسبة'],['rep','Delivery Calculation Report'],['api','API']];
- const T=(a,b)=><Row a={a} b={b}/>;
+ const [tab,setTab]=useState('api'),[cfg,setCfg]=useLS('waslk5',CFG);G.cfg=cfg;
  return <div>
-  <header className="print:hidden flex flex-wrap items-center gap-4 px-8 py-3.5 border-b border-neutral-200">
-   <h1 className="flex items-center gap-2 text-xl font-extrabold text-rausch"><span className="w-6 h-6 bg-rausch -rotate-45" style={{borderRadius:'50% 50% 50% 4px'}}/>Waslk <small className="text-neutral-500 font-medium text-sm">Delivery Operations Calculator</small></h1>
-   <div className="ms-auto flex gap-1 bg-neutral-100 border border-neutral-200 rounded-full p-1">{tabs.map(([k,l])=><button key={k} onClick={()=>setTab(k)} className={`px-4 py-2 rounded-full font-semibold ${tab===k?'bg-white shadow':''}`}>{l}</button>)}</div></header>
-  <main className="max-w-6xl mx-auto p-4 md:p-8">
-   {tab==='calc'&&<div><Head s={`الخطوة ${step+1} من 5`} t={NAMES[step]}/>{stepUI[step]}</div>}
-   {tab==='api'&&<ApiTab A={A} setA={setA} f={f} store={store}/>}
-   {tab==='rep'&&<Panel c="print:border-0">
-    <div className="print:hidden max-w-xs mb-3"><Btn pri onClick={()=>window.print()}>طباعة / حفظ PDF</Btn></div>
-    <h2 className="text-3xl font-extrabold text-rausch">Delivery Calculation Report</h2><p className="text-sm text-neutral-500">{new Date().toLocaleString('ar')}</p>
-    <h3 className="mt-6 mb-2 text-xl font-bold">معلومات الرحلة</h3>
-    <table className="w-full text-sm"><thead><tr className="text-neutral-500"><th className="text-start p-2">#</th><th className="text-start p-2">التوقف</th><th className="text-start p-2">الإحداثيات</th><th className="text-end p-2">المرحلة</th></tr></thead>
-     <tbody>{seq.map((p,i)=>{const c=coordOf(p);return <tr key={i} className="border-b border-neutral-100"><td className="p-2">{i+1}</td><td className="p-2">{LBL(p)}</td><td className="p-2">{p.type==='return'?'(موقع المتجر)':c.lat.toFixed(5)+', '+c.lng.toFixed(5)}</td><td className="p-2 text-end">{i&&route&&route.legs[i-1]?fmt(route.legs[i-1].distance/1000)+' كم':'—'}</td></tr>})}</tbody></table>
-    <table className="w-full mt-3"><tbody>{T('المسافة الجوية (للمقارنة فقط)',fmt(C.air)+' كم')}{T('المسافة الفعلية عبر الطرق'+(C.manual?' (مدخلة يدوياً)':''),ok?fmt(C.km)+' كم':'—')}{T('زمن الرحلة',fmt(C.min,0)+' دقيقة')}</tbody></table>
-    <h3 className="mt-6 mb-2 text-xl font-bold">تفاصيل التكلفة</h3>
-    <table className="w-full"><tbody>{T('سعر لتر الوقود',fmt(+f.price,0)+' ل.س')}{T('استهلاك المركبة',f.cons+(f.cmode==='kmpl'?' كم/لتر':' لتر/100كم'))}{T('الوقود المستهلك',ok?fmt(C.liters)+' لتر':'—')}{T('تكلفة الوقود',ok?fmt(C.fuel,0):'—')}
-     {T(`تكلفة الموظف (${fmt(C.hourly,0)}/ساعة × ${fmt(C.min/60)} ساعة)`,fmt(C.emp,0))}{T(`تكلفة الصيانة (${fmt(C.mkm)}/كم × ${ok?fmt(C.km):'—'} كم)`,ok?fmt(C.maint,0):'—')}{T('المصاريف الإضافية',fmt(C.extra,0))}</tbody></table>
-    <h3 className="mt-6 mb-2 text-xl font-bold">النتيجة</h3>
-    <table className="w-full"><tbody><Row tot a="التكلفة التشغيلية الإجمالية (ل.س)" b={ok?fmt(C.total,0):'—'}/>{T('عدد الطلبات المنفذة',C.orders)}{T('متوسط تكلفة الطلب',ok&&C.orders?fmt(C.perOrder,0):'—')}{T('التكلفة لكل كيلومتر',ok?fmt(C.perKm,0):'—')}</tbody></table>
-    {C.orders>1&&ok&&<div><h3 className="mt-6 mb-2 text-xl font-bold">توزيع التكلفة</h3><p className="text-sm text-neutral-500">{C.method}</p><table className="w-full"><tbody>{C.shares.map(s=>T(s.n,fmt(s.cost,0)))}</tbody></table></div>}
-    <p className="text-sm text-neutral-500 mt-4">ملاحظة: تكلفة الموظف حصة تشغيلية من الراتب وليست مبلغاً إضافياً بالضرورة.</p>
-    <div className="mt-5"><MapView markers={markers} geo={geo} h={340}/></div></Panel>}
-  </main>
-  {tab==='calc'&&<div className="print:hidden fixed inset-x-0 bottom-0 bg-white border-t border-neutral-200 z-[2000]">
-   <div className="h-1.5 bg-neutral-200"><i className="block h-full bg-neutral-900 transition-all" style={{width:(step+1)*20+'%'}}/></div>
-   <div className="max-w-6xl mx-auto px-8 py-3.5 flex justify-between items-center">
-    <button disabled={!step} onClick={()=>setStep(step-1)} className="underline font-semibold disabled:opacity-30">رجوع</button>
-    {step<4&&<button onClick={()=>setStep(step+1)} className="bg-rausch hover:bg-rausch2 text-white font-semibold rounded-full px-7 py-3">التالي</button>}</div></div>}
- </div>}
+  <header className="flex flex-wrap items-center gap-4 px-8 py-3.5 border-b border-neutral-200">
+   <h1 className="flex items-center gap-2 text-xl font-extrabold text-rausch"><span className="w-6 h-6 bg-rausch -rotate-45" style={{borderRadius:'50% 50% 50% 4px'}}/>Waslk <small className="text-neutral-500 font-medium text-sm">Delivery Operations</small></h1>
+   <div className="ms-auto flex gap-1 bg-neutral-100 border border-neutral-200 rounded-full p-1">{[['api','API'],['set','الإعدادات']].map(([k,l])=><button key={k} onClick={()=>setTab(k)} className={`px-5 py-2 rounded-full font-semibold ${tab===k?'bg-white shadow':''}`}>{l}</button>)}</div></header>
+  <main className="max-w-6xl mx-auto p-4 md:p-8">{tab==='api'?<ApiTab cfg={cfg} setTab={setTab}/>:<Settings cfg={cfg} setCfg={setCfg}/>}</main></div>}
 ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
 </script>
 </body>
