@@ -5,306 +5,74 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Waslk – Delivery Operations Calculator</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>tailwind.config={theme:{extend:{colors:{rausch:'#FF385C',rausch2:'#E31C5F'}}}}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script>window.L||document.write('<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>')</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
 <style>
-:root{--g:#222;--r:#FF385C;--r2:#E31C5F;--bg:#fff;--b:#DDDDDD;--t:#222;--m:#6A6A6A;--card:#fff;--soft:#F7F7F7}
-*{box-sizing:border-box}body{margin:0;font-family:"Airbnb Cereal VF",Circular,-apple-system,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif;background:var(--bg);color:var(--t);font-size:15px;padding-bottom:96px}
-header{display:flex;gap:16px;align-items:center;padding:14px 32px;border-bottom:1px solid #EBEBEB;background:#fff;flex-wrap:wrap}
-header h1{font-size:20px;margin:0;color:var(--r);display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:-.3px}
-header h1 small{color:var(--m);font-weight:500;font-size:13px}
-.logo{width:24px;height:24px;border-radius:50% 50% 50% 4px;background:var(--r);display:inline-block;transform:rotate(-45deg)}
-header .tabs{margin-inline-start:auto;display:flex;gap:4px;background:var(--soft);border-radius:32px;padding:4px;border:1px solid #EBEBEB}
-.tabs button{border:0;background:transparent;border-radius:28px;font-weight:600;padding:9px 16px}.tabs button.on{background:#fff;color:var(--t);box-shadow:0 1px 6px #0002}
-button{font:inherit;cursor:pointer;border:1px solid var(--b);background:#fff;color:var(--t);padding:10px 16px;border-radius:24px;font-weight:600;transition:.15s}
-button:hover{border-color:#222;background:var(--soft)}button:disabled{opacity:.35;cursor:default}
-button.on{background:#222;color:#fff;border-color:#222}
-button.pri{background:var(--r);color:#fff;border-color:var(--r)}button.pri:hover{background:var(--r2);border-color:var(--r2)}
-main{max-width:1180px;margin:0 auto;padding:24px 32px}
-.strip{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px}
-.strip div{flex:1;min-width:140px;background:#fff;border:1px solid #EBEBEB;border-radius:16px;padding:14px 18px;box-shadow:0 2px 8px #0000000d}
-.strip small{display:block;color:var(--m);font-size:12px;font-weight:600}.strip b{font-size:22px;letter-spacing:-.4px}
-.steps{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
-.panel{background:#fff;border:1px solid #EBEBEB;border-radius:16px;padding:24px;box-shadow:0 6px 16px #0000001f}
-.grid{display:grid;grid-template-columns:360px 1fr;gap:20px}@media(max-width:800px){.grid{grid-template-columns:1fr}main{padding:16px}}
-#map,#map2{height:560px;border-radius:16px;border:1px solid #EBEBEB;position:relative;z-index:0}#map2{height:340px;margin-top:16px}
-.warn{position:absolute;z-index:1000;top:12px;inset-inline:12px;background:#fff;border-radius:12px;padding:12px 16px;box-shadow:0 6px 16px #0003;color:#C13515;font-weight:600;font-size:13px}
-label{display:block;margin:16px 0 6px;color:var(--t);font-size:13px;font-weight:600}
-input,select{font:inherit;width:100%;height:48px;padding:10px 14px;border:1px solid #B0B0B0;border-radius:8px;background:#fff;color:var(--t)}
-input:focus,select:focus{outline:0;border:2px solid #222;padding:9px 13px}input[type=checkbox]{height:auto;accent-color:#222;width:18px!important}
-input:disabled{background:var(--soft);color:var(--m)}
-.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
-.fields{max-width:520px}.fields h2{margin:0 0 4px;font-size:26px;letter-spacing:-.5px}
-.note{color:var(--m);font-size:13px;margin-top:10px;line-height:1.6}.err{color:#C13515;font-size:13px;margin-top:10px;font-weight:600}
-.pt{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #EBEBEB;font-size:13px}
-.pt span{flex:1}.pt button{padding:2px 9px;border-radius:50%;min-width:28px}
-table{width:100%;border-collapse:collapse}td,th{padding:12px 8px;border-bottom:1px solid #EBEBEB;text-align:start}th{color:var(--m);font-size:12px}td.n{text-align:end;font-variant-numeric:tabular-nums}
-tr.tot td{font-weight:800;font-size:18px;border-top:2px solid #222}
+body{font-family:"Airbnb Cereal VF",Circular,-apple-system,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif;color:#222}
 .mk{min-width:30px;height:30px;padding:0 9px;border-radius:30px;background:#fff;color:#222;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px #0005;border:1px solid #ddd}
-.mk.store{background:var(--r);border-color:var(--r);width:34px;height:34px;padding:0}.mk.waypoint{background:#222;color:#fff;border-color:#222}.mk.return{background:var(--soft)}
-h3{margin:24px 0 8px;color:#222;font-size:17px;letter-spacing:-.2px}.hide{display:none!important}
-.foot{position:fixed;inset-inline:0;bottom:0;background:#fff;border-top:1px solid #EBEBEB;z-index:2000}
-.bar{height:6px;background:#EBEBEB}.bar i{display:block;height:100%;width:0;background:#222;transition:.3s}
-.foot .in{max-width:1180px;margin:0 auto;padding:14px 32px;display:flex;justify-content:space-between;align-items:center}
-.foot #prev{border:0;background:transparent;text-decoration:underline;padding-inline:0}.foot #next,.foot #toRep{padding:13px 28px}
-@media print{header,.strip,.steps,#calc,#api,.noprint,.foot{display:none!important}#rep{display:block!important}.panel{border:0;box-shadow:none}body{padding:0}}
-
-.steps{margin:8px 0 28px}.steps small{color:var(--m);font-weight:600;font-size:13px}.steps h2{margin:4px 0 0;font-size:34px;letter-spacing:-1px}
-.panel{box-shadow:none;border:1px solid #EBEBEB;border-radius:24px;padding:28px}
-section.fields{padding:8px 0;border:0;background:transparent}
-input,select{height:54px;border-radius:12px;border-color:#DDD}input:focus,select:focus{padding:9px 13px}
-.hero{text-align:center;padding:36px 0 24px}.hero small{display:block;color:var(--m);font-weight:600}.hero b{display:block;font-size:56px;letter-spacing:-2px;margin:6px 0}.hero span{color:var(--m)}
-.pt{border:0;padding:12px 14px;background:var(--soft);border-radius:12px;margin-bottom:8px}
-td,th{padding:16px 8px}h3{font-size:20px;margin-top:32px}
-#map{height:600px;border-radius:24px}
+.mk.store{background:#FF385C;border-color:#FF385C;width:34px;height:34px;padding:0}.mk.waypoint{background:#222;color:#fff;border-color:#222}
+.warn{position:absolute;z-index:1000;top:12px;inset-inline:12px;background:#fff;border-radius:12px;padding:12px 16px;box-shadow:0 6px 16px #0003;color:#C13515;font-weight:600;font-size:13px}
+@media print{body{padding:0!important}}
 </style>
 </head>
-<body>
-<header><h1><span class="logo"></span>Waslk <small>Delivery Operations Calculator</small></h1>
-<div class="tabs"><button id="tCalc" class="on">الحاسبة</button><button id="tRep">Delivery Calculation Report</button><button id="tApi">API</button></div></header>
-<main>
-<div id="calc">
-<div class="steps" id="steps"></div>
-
-<section data-s="0" class="grid">
- <div class="panel">
-  <div class="row"><button data-mode="store">المتجر</button><button data-mode="customer">+ عميل</button><button data-mode="waypoint">+ نقطة وسيطة</button></div>
-  <div class="note" id="modeNote"></div>
-  <label>إحداثيات يدوية (lat, lng) ثم Enter</label><input id="coord" placeholder="35.9300, 36.6300">
-  <div class="row" style="margin-top:8px"><button id="addRet">+ عودة للمتجر</button><button id="clr">مسح الكل</button></div>
-  <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="retEnd" style="width:auto"> العودة للمتجر في نهاية الرحلة</label>
-  <h3>ترتيب التوقفات</h3><div id="ptList"></div>
-  <div id="rStat" class="note"></div>
-  <div id="manBox" class="hide"><label>مسافة الطريق يدوياً (كم) — مدخلة يدوياً</label><input id="manKm" type="number" min="0" step="0.1"></div>
- </div>
- <div id="map"></div>
-</section>
-
-<section data-s="1" class="panel fields hide">
- <label>سعر لتر الوقود (ل.س)</label><input id="price" type="number" min="0">
- <label>طريقة إدخال الاستهلاك</label><select id="cmode"><option value="kmpl">كم / لتر</option><option value="l100">لتر / 100 كم</option></select>
- <label id="cLbl">الاستهلاك</label><input id="cons" type="number" min="0" step="0.1">
-  
-</section>
-
-<section data-s="2" class="panel fields hide">
- <label>راتب الموظف الشهري (ل.س)</label><input id="salary" type="number" min="0">
- <label>أيام العمل الشهرية</label><input id="days" type="number" min="1">
- <label>ساعات العمل اليومية</label><input id="hrs" type="number" min="1">
- <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="autoT" style="width:auto"> زمن الرحلة تلقائي من المسار</label>
- <label>زمن تنفيذ الرحلة (دقيقة)</label><input id="tmin" type="number" min="0">
- <div class="note">حصة تشغيلية من الراتب، وليست مبلغاً إضافياً لكل طلب.</div>
- 
-</section>
-
-<section data-s="3" class="panel fields hide">
- <label>تكلفة الصيانة الشهرية (ل.س)</label><input id="maint" type="number" min="0">
- <label>متوسط المسافة الشهرية للمركبة (كم)</label><input id="mkm" type="number" min="1">
- 
-</section>
-
-<section data-s="4" class="panel hide">
- <div class="fields"><label>مصاريف إضافية (ل.س)</label><input id="extra" type="number" min="0"></div>
- <div id="sumTbl"></div>
- <div id="allocBox"><h3>توزيع التكلفة على الطلبات</h3>
- <div class="fields"><select id="alloc"><option value="eq">بالتساوي بين الطلبات</option><option value="marg">حسب المسافة الإضافية التي سببها كل طلب</option></select></div>
- <div id="allocTbl"></div></div>
- <div class="foot-btn"></div><p><button class="pri" id="toRep">عرض التقرير النهائي</button></p>
-</section>
-<div class="foot noprint"><div class="bar"><i id="bar"></i></div><div class="in"><button id="prev">رجوع</button><button id="next" class="pri">التالي</button></div></div>
-</div>
-
-<div id="api" class="hide">
- <div class="steps"><small>اختبار الأماكن</small><h2>API</h2></div>
- <div class="grid">
-  <div class="panel">
-   <div class="row"><button data-p="store" class="on">تحديد المتجر</button><button data-p="cust">تحديد العميل</button></div>
-   <label>المتجر (lat, lng)</label><input id="aSt" placeholder="35.9300, 36.6300">
-   <label>العميل (lat, lng)</label><input id="aCu" placeholder="35.9500, 36.6500">
-   <label>وقت الطلب</label><input id="aWhen" type="datetime-local">
-   <details style="margin-top:18px"><summary style="cursor:pointer;font-weight:600">إعدادات المناطق والدوام</summary><div id="aSet"></div></details>
-   <div class="note">تستخدم التكلفة إعدادات الوقود والموظف والصيانة من الحاسبة.</div>
-  </div>
-  <div id="map3" style="height:480px;border-radius:24px;border:1px solid #EBEBEB;position:relative;z-index:0"></div>
- </div>
- <div class="panel" id="aOut" style="margin-top:20px"></div>
-</div>
-<div id="rep" class="panel hide">
- <div class="noprint row" style="max-width:300px;margin-bottom:10px"><button class="pri" onclick="window.print()">طباعة / حفظ PDF</button></div>
- <h2 style="margin:0;color:var(--g)">Delivery Calculation Report</h2>
- <div class="note" id="repDate"></div>
- <div id="repBody"></div>
- <div id="map2"></div>
-</div>
-</main>
-
-<script>
-const $=id=>document.getElementById(id);
+<body class="bg-white pb-28 print:pb-0">
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useMemo}=React;
 const fmt=(n,d=2)=>isFinite(n)?Number(n).toLocaleString('en-US',{maximumFractionDigits:d}):'—';
+const hav=(a,b)=>{const r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng),h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return 12742*Math.asin(Math.sqrt(h))};
 const DEF={price:12000,cmode:'kmpl',cons:12,salary:2500000,days:26,hrs:8,autoT:true,tmin:30,maint:300000,mkm:3000,extra:0,alloc:'eq',retEnd:false,manKm:''};
-let S={pts:[],f:{...DEF}},nid=1,mode='store',step=0,route=null,rErr='',marg={},tok=0,seq=[];
-try{const s=JSON.parse(localStorage.getItem('waslk'));if(s&&s.pts){S=s;S.f={...DEF,...s.f};nid=Math.max(1,...S.pts.map(p=>p.id+1))}}catch(e){}
-if(S.pts.length)mode='customer';
-const save=()=>{try{localStorage.setItem('waslk',JSON.stringify(S))}catch(e){}};
-
-/* ---------- steps ---------- */
-const NAMES=['المسار','الوقود','الموظف','الصيانة','الملخص'];
-function show(i){step=Math.max(0,Math.min(4,i));$('steps').innerHTML=`<small>الخطوة ${step+1} من 5</small><h2>${NAMES[step]}</h2>`;document.querySelectorAll('[data-s]').forEach(s=>s.classList.toggle('hide',+s.dataset.s!==step));
- document.querySelectorAll('#steps button').forEach(b=>b.classList.toggle('on',+b.dataset.i===step));
- $('prev').disabled=!step;$('bar').style.width=((step+1)*20)+'%';$('next').classList.toggle('hide',step===4);if(step===0)setTimeout(()=>map.invalidateSize(),50)}
-
-$('prev').onclick=()=>show(step-1);$('next').onclick=()=>show(step+1);
-let map3,lg3,pick='store';
-function tab(n){['calc','rep','api'].forEach(k=>$(k).classList.toggle('hide',k!==n));
- [['tCalc','calc'],['tRep','rep'],['tApi','api']].forEach(([b,k])=>$(b).classList.toggle('on',k===n));
- if(n==='rep')drawMap2();if(n==='calc')setTimeout(()=>map.invalidateSize(),50);if(n==='api')openApi()}
-$('tCalc').onclick=()=>tab('calc');$('tRep').onclick=()=>tab('rep');$('tApi').onclick=()=>tab('api');$('toRep').onclick=()=>tab('rep');
-
-/* ---------- map ---------- */
-const map=L.map('map').setView([35.93,36.63],12);
-const SRC=[['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}','© Esri'],
-['https://tile.openstreetmap.org/{z}/{x}/{y}.png','© OpenStreetMap'],
-['https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png','© OpenStreetMap, HOT'],
-['https://tile.openstreetmap.de/{z}/{x}/{y}.png','© OpenStreetMap.de'],
-['https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png','© OpenTopoMap']];
-function sw(m,i){if(m._l)m.removeLayer(m._l);m._i=i;let n=0;
- const l=m._l=L.tileLayer(SRC[i][0],{maxZoom:18,subdomains:'abc',attribution:SRC[i][1]}).addTo(m);
- l.on('tileerror',()=>{if(++n!==4)return;m._t=(m._t||0)+1;if(m._t<SRC.length)sw(m,(i+1)%SRC.length);
-  else if(!m._w){m._w=1;m.getContainer().insertAdjacentHTML('beforeend','<div class="warn">تعذّر تحميل صور الخريطة من كل المصادر. جرّب زر «تبديل الخريطة» أو شبكة/VPN مختلفة.</div>')}})}
-function base(m){sw(m,0);const c=L.control({position:'bottomleft'});
- c.onAdd=()=>{const b=L.DomUtil.create('button');b.textContent='تبديل الخريطة';b.style.padding='8px 14px';L.DomEvent.disableClickPropagation(b);
-  b.onclick=()=>{m._t=0;sw(m,(m._i+1)%SRC.length)};return b};c.addTo(m)}
-base(map);
-let mk=L.layerGroup().addTo(map),line=null;
-const COL={store:'#14532d',customer:'#1d4ed8',waypoint:'#6b7280',return:'#b45309'};
-const HOME='<svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z"/></svg>';
-const icon=(t,n)=>L.divIcon({className:'',html:`<div class="mk ${t}">${t==='store'?HOME:n}</div>`,iconSize:[34,34],iconAnchor:[17,17]});
-const LBL=p=>p.type==='store'?'المتجر':p.type==='customer'?'عميل '+(S.pts.filter(q=>q.type==='customer').indexOf(p)+1):p.type==='waypoint'?'نقطة وسيطة':'عودة للمتجر';
-const store=()=>S.pts.find(p=>p.type==='store');
-const coordOf=p=>p.type==='return'?store():p;
-function addPoint(type,lat,lng){
- if(type==='store'){const s=store();if(s){s.lat=lat;s.lng=lng}else S.pts.unshift({id:nid++,type,lat,lng});mode='customer'}
- else S.pts.push({id:nid++,type,lat,lng});refresh()}
-map.on('click',e=>addPoint(mode,+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)));
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;modeUI()});
-function modeUI(){document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
- $('modeNote').textContent={store:'انقر على الخريطة لتحديد المتجر (أو أدخل الإحداثيات).',customer:'انقر على الخريطة لإضافة عميل.',waypoint:'انقر على الخريطة لإضافة نقطة وسيطة.'}[mode]}
-$('coord').onkeydown=e=>{if(e.key!=='Enter')return;const m=$('coord').value.match(/(-?\d+(?:\.\d+)?)\s*[,،\s]\s*(-?\d+(?:\.\d+)?)/);
- if(!m||Math.abs(+m[1])>90||Math.abs(+m[2])>180)return alert('صيغة غير صحيحة: lat, lng');
- addPoint(store()?mode:'store',+m[1],+m[2]);map.setView([+m[1],+m[2]],14);$('coord').value=''};
-$('addRet').onclick=()=>{if(!store())return alert('حدد المتجر أولاً');S.pts.push({id:nid++,type:'return'});refresh()};
-$('clr').onclick=()=>{if(confirm('مسح كل النقاط؟')){S.pts=[];mode='store';refresh();modeUI()}};
-$('retEnd').onchange=e=>{S.f.retEnd=e.target.checked;refresh()};
-
-function seqPts(){const a=S.pts.filter(p=>p.type!=='return'||store());const s=a.slice();if(S.f.retEnd&&store()&&a.length>1)s.push({type:'return',id:'end'});return s}
-
-function renderPts(){
- seq=seqPts();
- $('ptList').innerHTML=S.pts.map((p,i)=>{const k=seq.indexOf(p);const leg=k>0&&route&&route.legs[k-1]?` ← ${fmt(route.legs[k-1].distance/1000)} كم`:'';
-  return `<div class="pt"><b>${i+1}</b><span>${LBL(p)}${p.type!=='return'?` <small style="color:var(--m)">${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}</small>`:''}${leg}</span>
-  ${p.type!=='store'?`<button data-u="${p.id}">↑</button><button data-d="${p.id}">↓</button>`:''}<button data-x="${p.id}">✕</button></div>`}).join('')||'<div class="note">لا توجد نقاط بعد.</div>'}
-$('ptList').onclick=e=>{const t=e.target,i=S.pts.findIndex(p=>p.id==(t.dataset.u||t.dataset.d||t.dataset.x));if(i<0)return;
- if(t.dataset.x)S.pts.splice(i,1);
- else{const j=t.dataset.u?i-1:i+1;if(j<(S.pts[0]?.type==='store'?1:0)||j>=S.pts.length)return;[S.pts[i],S.pts[j]]=[S.pts[j],S.pts[i]]}
- refresh()};
-
-function drawMarkers(){mk.clearLayers();
- S.pts.forEach((p,i)=>{if(p.type==='return')return;
-  const m=L.marker([p.lat,p.lng],{icon:icon(p.type,seq.indexOf(p)+1),draggable:true}).addTo(mk);
-  m.on('dragend',()=>{const ll=m.getLatLng();p.lat=+ll.lat.toFixed(6);p.lng=+ll.lng.toFixed(6);refresh()})})}
-
-/* ---------- OSRM ---------- */
-const OSRMS=['https://router.project-osrm.org/route/v1/driving/','https://routing.openstreetmap.de/routed-car/route/v1/driving/'];
-const cs=a=>a.map(p=>{const c=coordOf(p);return c.lng+','+c.lat}).join(';');
-async function osrm(a,full){let last;
- for(const base of OSRMS){try{const r=await fetch(base+cs(a)+`?overview=${full?'full&geometries=geojson':'false'}`);
-  if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(j.code!=='Ok')throw new Error(j.message||j.code);return j.routes[0]}catch(e){last=e}}
- throw last}
-let deb;
-function computeRoute(){clearTimeout(deb);deb=setTimeout(async()=>{
- const my=++tok;seq=seqPts();route=null;rErr='';marg={};
- if(line){map.removeLayer(line);line=null}
- if(seq.length<2){$('rStat').textContent=store()?'أضف عميلاً واحداً على الأقل.':'حدد المتجر أولاً.';$('manBox').classList.add('hide');update();return}
- $('rStat').textContent='جارٍ حساب مسار الطريق…';
- try{const r=await osrm(seq,true);if(my!==tok)return;route=r;
-  line=L.geoJSON(r.geometry,{style:{color:'#222',weight:5,opacity:.9}}).addTo(map);map.fitBounds(line.getBounds(),{padding:[30,30]});
-  const cust=seq.filter(p=>p.type==='customer');
-  if(cust.length>1){await Promise.all(cust.map(async c=>{try{const o=await osrm(seq.filter(p=>p!==c),false);marg[c.id]=Math.max(0,(r.distance-o.distance)/1000)}catch(e){}}))}
-  if(my!==tok)return;
- }catch(e){if(my!==tok)return;rErr='تعذّر حساب المسار عبر OSRM ('+e.message+'). لن تُستبدل المسافة بالمسافة الجوية؛ أدخل مسافة الطريق يدوياً.'}
- $('manBox').classList.toggle('hide',!rErr);
- $('rStat').innerHTML=rErr?`<span class="err">${rErr}</span>`:'مسافة الطريق محسوبة عبر OSRM.';
- renderPts();update()},400)}
-
-function refresh(){seq=seqPts();renderPts();drawMarkers();save();computeRoute();update()}
-
-/* ---------- calculations ---------- */
-const hav=(a,b)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
-function calc(){const f=S.f,C={};
- const manual=!route&&f.manKm!==''&&+f.manKm>0;
- C.manual=manual;C.km=route?route.distance/1000:manual?+f.manKm:NaN;
- C.air=0;const sq=seqPts();for(let i=1;i<sq.length;i++)C.air+=hav(coordOf(sq[i-1]),coordOf(sq[i]));
- C.min=f.autoT&&route?route.duration/60:+f.tmin||0;
- C.liters=f.cmode==='kmpl'?C.km/+f.cons:C.km*+f.cons/100;
- C.fuel=C.liters*+f.price;
- C.hourly=+f.salary/+f.days/+f.hrs;C.emp=C.hourly*C.min/60;
- C.mkm=+f.maint/+f.mkm;C.maint=C.mkm*C.km;
- C.extra=+f.extra||0;C.total=C.fuel+C.emp+C.maint+C.extra;
- C.orders=sq.filter(p=>p.type==='customer').length;
- C.perKm=C.total/C.km;C.perOrder=C.total/C.orders;
- const cust=sq.filter(p=>p.type==='customer');C.shares=cust.map((c,i)=>({n:'عميل '+(i+1),w:marg[c.id]}));
- const sw=C.shares.reduce((a,s)=>a+(s.w||0),0),ok=f.alloc==='marg'&&route&&C.shares.length>1&&sw>0&&C.shares.every(s=>s.w!==undefined);
- C.method=ok?'حسب المسافة الإضافية لكل طلب (الفرق بين مسافة الرحلة كاملة ومسافتها بدون هذا العميل، ثم توزيع نسبي)':(f.alloc==='marg'?'بالتساوي (تعذّر حساب المسافة الإضافية — يتطلب مساراً عبر OSRM وأكثر من عميل)':'بالتساوي بين الطلبات');
- C.shares.forEach(s=>{s.cost=ok?C.total*s.w/sw:C.total/C.orders});
- return C}
-
-function update(){const C=calc();const ok=isFinite(C.km);
- $('cLbl').textContent=S.f.cmode==='kmpl'?'الاستهلاك (كم / لتر)':'الاستهلاك (لتر / 100 كم)';
- $('tmin').disabled=!!(S.f.autoT&&route);
- const rows=[['الوقود',C.fuel],['الموظف (حصة تشغيلية)',C.emp],['الصيانة',C.maint],['مصاريف إضافية',C.extra]];
- const ex=ok?'':'<div class="err">المسافة غير متوفرة — لا يمكن حساب التكلفة.</div>';
- $('sumTbl').innerHTML=ex+`<div class="hero"><small>التكلفة الإجمالية</small><b>${ok?fmt(C.total,0):'—'}</b><span>ليرة سورية</span></div><table>${rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${ok?fmt(r[1],0):'—'}</td></tr>`).join('')}<tr class="tot"><td>الإجمالي</td><td class="n">${ok?fmt(C.total,0):'—'}</td></tr></table>
- <p class="note">التكلفة لكل كم: ${ok?fmt(C.perKm,0):'—'} · عدد العملاء: ${C.orders} · متوسط تكلفة الطلب: ${ok&&C.orders?fmt(C.perOrder,0):'—'}</p>`;
- $('allocBox').classList.toggle('hide',C.orders<2);
- $('allocTbl').innerHTML=`<p class="note">الطريقة المطبقة: ${C.method}</p>`+(ok&&C.orders?`<table>${C.shares.map(s=>`<tr><td>${s.n}</td><td class="n">${s.w!==undefined?fmt(s.w)+' كم إضافي':''}</td><td class="n">${fmt(s.cost,0)}</td></tr>`).join('')}</table>`:'');
- renderReport(C,ok)}
-
-function renderReport(C,ok){const f=S.f,sq=seq;$('repDate').textContent=new Date().toLocaleString('ar');
- const stops=sq.map((p,i)=>`<tr><td>${i+1}</td><td>${LBL(p)}</td><td>${p.type==='return'?'(موقع المتجر)':coordOf(p).lat.toFixed(5)+', '+coordOf(p).lng.toFixed(5)}</td><td class="n">${i&&route&&route.legs[i-1]?fmt(route.legs[i-1].distance/1000)+' كم':'—'}</td></tr>`).join('');
- const R=(a,b)=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`;
- $('repBody').innerHTML=`<h3>معلومات الرحلة</h3><table><tr><th>#</th><th>التوقف</th><th>الإحداثيات</th><th>المرحلة</th></tr>${stops||'<tr><td colspan=4>لا توجد نقاط</td></tr>'}</table>
- <table style="margin-top:8px">${R('المسافة الجوية (للمقارنة فقط)',fmt(C.air)+' كم')}${R('المسافة الفعلية عبر الطرق'+(C.manual?' (مدخلة يدوياً)':''),ok?fmt(C.km)+' كم':'—')}${R('زمن الرحلة',fmt(C.min,0)+' دقيقة')}</table>
- <h3>تفاصيل التكلفة</h3><table>
- ${R('سعر لتر الوقود',fmt(+f.price,0)+' ل.س')}${R('استهلاك المركبة',f.cons+(f.cmode==='kmpl'?' كم/لتر':' لتر/100كم'))}${R('الوقود المستهلك',ok?fmt(C.liters)+' لتر':'—')}
- ${R('تكلفة الوقود',ok?fmt(C.fuel,0):'—')}${R(`تكلفة الموظف (${fmt(C.hourly,0)}/ساعة × ${fmt(C.min/60)} ساعة)`,fmt(C.emp,0))}
- ${R(`تكلفة الصيانة (${fmt(C.mkm)}/كم × ${ok?fmt(C.km):'—'} كم)`,ok?fmt(C.maint,0):'—')}${R('المصاريف الإضافية',fmt(C.extra,0))}</table>
- <h3>النتيجة</h3><table>
- <tr class="tot"><td>التكلفة التشغيلية الإجمالية (ل.س)</td><td class="n">${ok?fmt(C.total,0):'—'}</td></tr>
- ${R('عدد الطلبات المنفذة',C.orders)}${R('متوسط تكلفة الطلب',ok&&C.orders?fmt(C.perOrder,0):'—')}${R('التكلفة لكل كيلومتر',ok?fmt(C.perKm,0):'—')}</table>
- ${C.orders>1&&ok?`<h3>توزيع التكلفة</h3><p class="note">${C.method}</p><table>${C.shares.map(s=>R(s.n,fmt(s.cost,0))).join('')}</table>`:''}
- <p class="note">ملاحظة: تكلفة الموظف حصة تشغيلية من الراتب وليست مبلغاً إضافياً بالضرورة.</p>`}
-
-let map2,lay2;
-function drawMap2(){if(!map2){map2=L.map('map2');base(map2);lay2=L.layerGroup().addTo(map2)}
- setTimeout(()=>{map2.invalidateSize();lay2.clearLayers();
- S.pts.forEach(p=>{if(p.type!=='return')L.marker([p.lat,p.lng],{icon:icon(p.type,seqPts().indexOf(p)+1)}).addTo(lay2)});
- if(route)L.geoJSON(route.geometry,{style:{color:'#222',weight:5}}).addTo(lay2);
- const b=lay2.getBounds();b.isValid()?map2.fitBounds(b,{padding:[30,30]}):map2.setView([35.93,36.63],12)},80)}
-
-/* ---------- inputs ---------- */
-['price','cmode','cons','salary','days','hrs','tmin','maint','mkm','extra','alloc','manKm'].forEach(k=>{
- const el=$(k);el.value=S.f[k];el.oninput=()=>{S.f[k]=el.value;save();update()}});
-$('autoT').checked=S.f.autoT;$('autoT').onchange=e=>{S.f.autoT=e.target.checked;save();update()};
-$('retEnd').checked=S.f.retEnd;
-
-/* ---------- API tab ---------- */
 const ADEF={store:'',cust:'',cLat:35.9306,cLng:36.6339,cityR:3,z2:30,m1:3,m2:1.5,m3:1.5,start:9,end:17};
-S.api={...ADEF,...S.api};
+const NAMES=['المسار','الوقود','الموظف','الصيانة','الملخص'];
+const nid=()=>Date.now()+Math.random();
 const pl=s=>{const m=String(s).match(/(-?\d+(?:\.\d+)?)\s*[,،\s]\s*(-?\d+(?:\.\d+)?)/);return m?{lat:+m[1],lng:+m[2]}:null};
 const loc=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
 const hh=d=>d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-async function quoteApi(st,cu,when){
- const A=S.api,f=S.f;
+function useLS(k,d){const [v,s]=useState(()=>{try{const x=JSON.parse(localStorage.getItem(k));return x==null?d:Array.isArray(d)?x:{...d,...x}}catch(e){return d}});
+ useEffect(()=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},[v]);return [v,s]}
+
+/* ---- routing (OSRM with fallback server) ---- */
+const OSRMS=['https://router.project-osrm.org/route/v1/driving/','https://routing.openstreetmap.de/routed-car/route/v1/driving/'];
+async function osrm(a,full){let last;
+ for(const b of OSRMS){try{const r=await fetch(b+a.map(c=>c.lng+','+c.lat).join(';')+`?overview=${full?'full&geometries=geojson':'false'}`);
+  if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(j.code!=='Ok')throw new Error(j.message||j.code);return j.routes[0]}catch(e){last=e}}
+ throw last}
+
+/* ---- map ---- */
+const SRC=[['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}','© Esri'],['https://tile.openstreetmap.org/{z}/{x}/{y}.png','© OpenStreetMap'],['https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png','© OSM HOT'],['https://tile.openstreetmap.de/{z}/{x}/{y}.png','© OSM.de'],['https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png','© OpenTopoMap']];
+function sw(m,i){if(m._l)m.removeLayer(m._l);m._i=i;let n=0;const l=m._l=L.tileLayer(SRC[i][0],{maxZoom:18,subdomains:'abc',attribution:SRC[i][1]}).addTo(m);
+ l.on('tileerror',()=>{if(++n!==4)return;m._t=(m._t||0)+1;if(m._t<SRC.length)sw(m,(i+1)%SRC.length);else if(!m._w){m._w=1;m.getContainer().insertAdjacentHTML('beforeend','<div class="warn">تعذّر تحميل صور الخريطة من كل المصادر. جرّب زر «تبديل الخريطة» أو شبكة مختلفة.</div>')}})}
+function base(m){sw(m,0);const c=L.control({position:'bottomleft'});
+ c.onAdd=()=>{const b=L.DomUtil.create('button');b.textContent='تبديل الخريطة';b.className='mk';L.DomEvent.disableClickPropagation(b);b.onclick=()=>{m._t=0;sw(m,(m._i+1)%SRC.length)};return b};c.addTo(m)}
+const HOME='<svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z"/></svg>';
+const mkIcon=(t,n)=>L.divIcon({className:'',html:`<div class="mk ${t}">${t==='store'?HOME:n}</div>`,iconSize:[34,34],iconAnchor:[17,17]});
+function MapView({markers,geo,circles,onClick,onDrag,h=560}){
+ const el=useRef(),m=useRef(),lg=useRef(),cb=useRef({});cb.current={onClick,onDrag};
+ useEffect(()=>{const map=m.current=L.map(el.current).setView([35.93,36.63],12);base(map);lg.current=L.layerGroup().addTo(map);
+  map.on('click',e=>cb.current.onClick&&cb.current.onClick(+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)));setTimeout(()=>map.invalidateSize(),100);return()=>map.remove()},[]);
+ useEffect(()=>{const g=lg.current;g.clearLayers();
+  (circles||[]).forEach(c=>L.circle([c.lat,c.lng],{radius:c.r*1000,color:c.color,weight:c.w,dashArray:c.dash,fill:!!c.fill,fillOpacity:.08}).addTo(g));
+  if(geo)L.geoJSON(geo,{style:{color:'#222',weight:5,opacity:.9}}).addTo(g);
+  markers.forEach(p=>{const k=L.marker([p.lat,p.lng],{icon:mkIcon(p.type,p.n),draggable:true}).addTo(g);k.on('dragend',()=>{const q=k.getLatLng();cb.current.onDrag&&cb.current.onDrag(p.id,+q.lat.toFixed(6),+q.lng.toFixed(6))})})},[markers,geo,circles]);
+ useEffect(()=>{if(geo)m.current.fitBounds(L.geoJSON(geo).getBounds(),{padding:[30,30]})},[geo]);
+ return <div ref={el} style={{height:h}} className="relative z-0 w-full rounded-3xl border border-neutral-200"/>}
+
+/* ---- ui bits ---- */
+const Inp=p=><input {...p} className="w-full h-14 px-4 rounded-xl border border-neutral-300 bg-white focus:outline-none focus:border-neutral-900 focus:border-2 disabled:bg-neutral-100 disabled:text-neutral-500"/>;
+const Fld=({l,children})=><label className="block mt-4"><span className="block mb-1.5 text-sm font-semibold">{l}</span>{children}</label>;
+const Btn=({on,pri,...p})=><button {...p} className={`px-4 py-2.5 rounded-full border font-semibold transition disabled:opacity-40 ${pri?'bg-rausch text-white border-rausch hover:bg-rausch2':on?'bg-neutral-900 text-white border-neutral-900':'bg-white border-neutral-300 hover:border-neutral-900'}`}/>;
+const Panel=({children,c=''})=><div className={`bg-white border border-neutral-200 rounded-3xl p-7 ${c}`}>{children}</div>;
+const Head=({s,t})=><div className="mb-7"><small className="text-neutral-500 font-semibold">{s}</small><h2 className="mt-1 text-4xl font-extrabold tracking-tight">{t}</h2></div>;
+const Row=({a,b,tot})=><tr className={tot?'border-t-2 border-neutral-900 font-extrabold text-lg':'border-b border-neutral-100'}><td className="py-4 px-2 text-start">{a}</td><td className="py-4 px-2 text-end tabular-nums">{b}</td></tr>;
+const Hero=({s,v,u})=><div className="text-center py-9"><small className="block text-neutral-500 font-semibold">{s}</small><b className="block text-6xl tracking-tighter my-1.5">{v}</b><span className="text-neutral-500">{u}</span></div>;
+const Chk=({l,...p})=><label className="flex items-center gap-2 mt-4 font-semibold"><input type="checkbox" className="w-5 h-5 accent-neutral-900" {...p}/>{l}</label>;
+
+/* ---- API quote ---- */
+async function quoteApi(st,cu,when,A,f){
  try{const r=await osrm([st,cu],true),co=r.geometry.coordinates,km=r.distance/1000;
   let G=0;const seg=[];for(let i=1;i<co.length;i++){const a={lat:co[i-1][1],lng:co[i-1][0]},b={lat:co[i][1],lng:co[i][0]},d=hav(a,b);G+=d;seg.push([d,{lat:(a.lat+b.lat)/2,lng:(a.lng+b.lng)/2}])}
   const k=G?km/G:1,z=[0,0,0],M=[+A.m1,+A.m2,+A.m3],C={lat:+A.cLat,lng:+A.cLng};
@@ -318,50 +86,165 @@ async function quoteApi(st,cu,when){
   if(eta>at(begin,e)&&why!=='after'){begin=at(+begin+DAY,s);eta=new Date(+begin+min*6e4);why='short'}
   const same=eta.toDateString()===new Date(when).toDateString(),tom=eta.toDateString()===new Date(+new Date(when)+DAY).toDateString();
   const dn=tom?'غداً':eta.toLocaleDateString('ar',{weekday:'long'});
-  const msg=same?(why==='before'?`الدوام يبدأ ${s}:00، سيصلك طلبك اليوم تقريباً الساعة ${hh(eta)}`:`سيصلك طلبك اليوم تقريباً الساعة ${hh(eta)}`)
+  const message=same?(why==='before'?`الدوام يبدأ ${s}:00، سيصلك طلبك اليوم تقريباً الساعة ${hh(eta)}`:`سيصلك طلبك اليوم تقريباً الساعة ${hh(eta)}`)
    :why==='short'?`الوقت المتبقي من دوام اليوم لا يكفي، سيصلك طلبك ${dn} تقريباً الساعة ${hh(eta)}`
    :`الطلب خارج أوقات الدوام (${s}:00–${e}:00)، سيصلك ${dn} تقريباً الساعة ${hh(eta)}`;
   const R=x=>Math.round(x*100)/100;
   return{ok:true,distance_km:R(km),duration_min:R(min),zones_km:{city:R(z[0]),outside:R(z[1]),far:R(z[2])},
    cost:{fuel:Math.round(fuel),employee:Math.round(emp),maintenance:Math.round(maint),extra:Math.round(extra),total:Math.round(fuel+emp+maint+extra)},
-   start_at:begin.toISOString(),eta:eta.toISOString(),delivery_today:same,message:msg}
+   start_at:begin.toISOString(),eta:eta.toISOString(),delivery_today:same,message}
  }catch(err){return{ok:false,error:'تعذّر حساب المسار: '+err.message}}}
-window.waslkQuote=(st,cu,when)=>quoteApi(typeof st==='string'?pl(st):st,typeof cu==='string'?pl(cu):cu,when?new Date(when):new Date());
+const G={};window.waslkQuote=(st,cu,when)=>quoteApi(typeof st==='string'?pl(st):st,typeof cu==='string'?pl(cu):cu,when?new Date(when):new Date(),G.A,G.f);
 
-let rt,touched=false;
-function setPt(w,lat,lng){const v=lat.toFixed(6)+', '+lng.toFixed(6);if(w==='store'){$('aSt').value=v;S.api.store=v}else{$('aCu').value=v;S.api.cust=v}save()}
-function drawA(st,cu){if(!lg3)return;lg3.clearLayers();const A=S.api;
- L.circle([+A.cLat,+A.cLng],{radius:A.cityR*1000,color:'#FF385C',weight:2,fillOpacity:.08}).addTo(lg3);
- L.circle([+A.cLat,+A.cLng],{radius:A.z2*1000,color:'#222',weight:1,dashArray:'6',fill:false}).addTo(lg3);
- [[st,'store'],[cu,'cust']].forEach(([p,w])=>{if(!p)return;const m=L.marker([p.lat,p.lng],{icon:icon(w==='store'?'store':'customer',1),draggable:true}).addTo(lg3);
-  m.on('dragend',()=>{const q=m.getLatLng();setPt(w,q.lat,q.lng);runApi()})})}
-function runApi(){clearTimeout(rt);rt=setTimeout(async()=>{
- const st=pl($('aSt').value),cu=pl($('aCu').value);drawA(st,cu);
- if(!st||!cu){$('aOut').innerHTML='<div class="note">حدد المتجر والعميل على الخريطة أو بالإحداثيات.</div>';return}
- $('aOut').innerHTML='<div class="note">جارٍ الحساب…</div>';
- const q=await quoteApi(st,cu,$('aWhen').value?new Date($('aWhen').value):new Date());
- if(!q.ok){$('aOut').innerHTML=`<div class="err">${q.error}</div>`;return}
- const z=q.zones_km,c=q.cost,T=(a,b)=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`;
- $('aOut').innerHTML=`<div class="hero"><small>موعد التوصيل</small><b style="font-size:30px;letter-spacing:-.5px;line-height:1.4">${q.message}</b></div>
- <table>${T('المسافة',fmt(q.distance_km)+' كم')}${T('مدة التوصيل',fmt(q.duration_min,0)+' دقيقة')}${T('داخل المدينة / خارجها / بعيد',`${fmt(z.city)} / ${fmt(z.outside)} / ${fmt(z.far)} كم`)}
- ${T('الوقود',fmt(c.fuel,0))}${T('الموظف',fmt(c.employee,0))}${T('الصيانة',fmt(c.maintenance,0))}${c.extra?T('إضافي',fmt(c.extra,0)):''}
- <tr class="tot"><td>تكلفة الطلب (ل.س)</td><td class="n">${fmt(c.total,0)}</td></tr></table>
- <details style="margin-top:16px"><summary style="cursor:pointer;font-weight:600">JSON</summary><pre dir="ltr" style="overflow:auto;background:var(--soft);padding:14px;border-radius:12px;font-size:12px">${JSON.stringify(q,null,2)}</pre></details>`},400)}
-function openApi(){
- if(!S.api.store&&store()){setPt('store',store().lat,store().lng)}
- $('aSt').value=S.api.store;$('aCu').value=S.api.cust;
- if(!map3){map3=L.map('map3').setView([+S.api.cLat,+S.api.cLng],11);base(map3);lg3=L.layerGroup().addTo(map3);
-  map3.on('click',e=>{setPt(pick,e.latlng.lat,e.latlng.lng);if(pick==='store'){pick='cust';pickUI()}runApi()})}
- if(!touched)$('aWhen').value=loc(new Date());
- setTimeout(()=>{map3.invalidateSize();runApi()},80)}
-const pickUI=()=>document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===pick));
-document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{pick=b.dataset.p;pickUI()});
-$('aSt').oninput=e=>{S.api.store=e.target.value;save();runApi()};$('aCu').oninput=e=>{S.api.cust=e.target.value;save();runApi()};
-$('aWhen').oninput=()=>{touched=true;runApi()};
-$('aSet').innerHTML=[['cLat','خط عرض مركز المدينة'],['cLng','خط طول مركز المدينة'],['cityR','نصف قطر المدينة (كم)'],['z2','حدّ المنطقة الثانية من المركز (كم)'],['m1','دقيقة/كم — داخل المدينة'],['m2','دقيقة/كم — خارج المدينة'],['m3','دقيقة/كم — المناطق البعيدة'],['start','بداية الدوام (ساعة)'],['end','نهاية الدوام (ساعة)']]
- .map(([k,l])=>`<label>${l}</label><input data-k="${k}" type="number" step="any" value="${S.api[k]}">`).join('');
-$('aSet').oninput=e=>{const k=e.target.dataset.k;if(k){S.api[k]=e.target.value;save();runApi()}};
-modeUI();show(0);refresh();
+function ApiTab({A,setA,f,store}){
+ const [when,setWhen]=useState(loc(new Date())),[pick,setPick]=useState('store'),[q,setQ]=useState(null);
+ useEffect(()=>{if(!A.store&&store)setA(a=>({...a,store:store.lat.toFixed(6)+', '+store.lng.toFixed(6)}))},[]);
+ const st=pl(A.store),cu=pl(A.cust);
+ useEffect(()=>{if(!st||!cu){setQ(null);return}let dead=false;setQ('...');
+  const t=setTimeout(async()=>{const r=await quoteApi(st,cu,new Date(when),A,f);if(!dead)setQ(r)},400);return()=>{dead=true;clearTimeout(t)}},[A,f,when]);
+ const put=(w,lat,lng)=>setA(a=>({...a,[w]:lat.toFixed(6)+', '+lng.toFixed(6)}));
+ const markers=useMemo(()=>[st&&{...st,type:'store',id:'store'},cu&&{...cu,type:'customer',n:1,id:'cust'}].filter(Boolean),[A.store,A.cust]);
+ const circles=useMemo(()=>[{lat:+A.cLat,lng:+A.cLng,r:+A.cityR,color:'#FF385C',w:2,fill:1},{lat:+A.cLat,lng:+A.cLng,r:+A.z2,color:'#222',w:1,dash:'6'}],[A.cLat,A.cLng,A.cityR,A.z2]);
+ const SET=[['cLat','خط عرض مركز المدينة'],['cLng','خط طول مركز المدينة'],['cityR','نصف قطر المدينة (كم)'],['z2','حدّ المنطقة الثانية من المركز (كم)'],['m1','دقيقة/كم — داخل المدينة'],['m2','دقيقة/كم — خارج المدينة'],['m3','دقيقة/كم — المناطق البعيدة'],['start','بداية الدوام (ساعة)'],['end','نهاية الدوام (ساعة)']];
+ return <div><Head s="اختبار الأماكن" t="API"/>
+  <div className="grid md:grid-cols-[360px_1fr] gap-5">
+   <Panel>
+    <div className="flex gap-2"><Btn on={pick==='store'} onClick={()=>setPick('store')}>تحديد المتجر</Btn><Btn on={pick==='cust'} onClick={()=>setPick('cust')}>تحديد العميل</Btn></div>
+    <Fld l="المتجر (lat, lng)"><Inp value={A.store} onChange={e=>setA({...A,store:e.target.value})} placeholder="35.9300, 36.6300"/></Fld>
+    <Fld l="العميل (lat, lng)"><Inp value={A.cust} onChange={e=>setA({...A,cust:e.target.value})} placeholder="35.9500, 36.6500"/></Fld>
+    <Fld l="وقت الطلب"><Inp type="datetime-local" value={when} onChange={e=>setWhen(e.target.value)}/></Fld>
+    <details className="mt-5"><summary className="cursor-pointer font-semibold">إعدادات المناطق والدوام</summary>
+     {SET.map(([k,l])=><Fld key={k} l={l}><Inp type="number" step="any" value={A[k]} onChange={e=>setA({...A,[k]:e.target.value})}/></Fld>)}</details>
+    <p className="text-sm text-neutral-500 mt-3">تستخدم التكلفة إعدادات الوقود والموظف والصيانة من الحاسبة.</p>
+   </Panel>
+   <MapView markers={markers} circles={circles} h={480} onClick={(lat,lng)=>{put(pick,lat,lng);if(pick==='store')setPick('cust')}} onDrag={(id,lat,lng)=>put(id,lat,lng)}/>
+  </div>
+  <Panel c="mt-5">{!st||!cu?<p className="text-neutral-500 text-sm">حدد المتجر والعميل على الخريطة أو بالإحداثيات.</p>
+   :q==='...'||!q?<p className="text-neutral-500 text-sm">جارٍ الحساب…</p>
+   :!q.ok?<p className="text-red-700 font-semibold text-sm">{q.error}</p>:<div>
+    <div className="text-center py-8"><small className="block text-neutral-500 font-semibold">موعد التوصيل</small><b className="block text-3xl leading-snug mt-2">{q.message}</b></div>
+    <table className="w-full"><tbody>
+     <Row a="المسافة" b={fmt(q.distance_km)+' كم'}/><Row a="مدة التوصيل" b={fmt(q.duration_min,0)+' دقيقة'}/>
+     <Row a="داخل المدينة / خارجها / بعيد" b={`${fmt(q.zones_km.city)} / ${fmt(q.zones_km.outside)} / ${fmt(q.zones_km.far)} كم`}/>
+     <Row a="الوقود" b={fmt(q.cost.fuel,0)}/><Row a="الموظف" b={fmt(q.cost.employee,0)}/><Row a="الصيانة" b={fmt(q.cost.maintenance,0)}/>
+     {q.cost.extra?<Row a="إضافي" b={fmt(q.cost.extra,0)}/>:null}<Row tot a="تكلفة الطلب (ل.س)" b={fmt(q.cost.total,0)}/></tbody></table>
+    <details className="mt-4"><summary className="cursor-pointer font-semibold">JSON</summary><pre dir="ltr" className="overflow-auto bg-neutral-100 p-4 rounded-xl text-xs mt-2">{JSON.stringify(q,null,2)}</pre></details></div>}
+  </Panel></div>}
+
+/* ---- main app ---- */
+function App(){
+ const [tab,setTab]=useState('calc'),[step,setStep]=useState(0),[mode,setMode]=useState('store');
+ const [pts,setPts]=useLS('waslk2-pts',[]),[f,setF]=useLS('waslk2-f',DEF),[A,setA]=useLS('waslk2-api',ADEF);
+ const [route,setRoute]=useState(null),[rErr,setRErr]=useState(''),[marg,setMarg]=useState({}),[busy,setBusy]=useState(false);
+ G.A=A;G.f=f;
+ const store=pts.find(p=>p.type==='store');
+ const coordOf=p=>p.type==='return'?store:p;
+ const seq=useMemo(()=>{const a=pts.filter(p=>p.type!=='return'||store),s=a.slice();if(f.retEnd&&store&&a.length>1)s.push({type:'return',id:'end'});return s},[pts,f.retEnd]);
+ const LBL=p=>p.type==='store'?'المتجر':p.type==='customer'?'عميل '+(pts.filter(q=>q.type==='customer').indexOf(p)+1):p.type==='waypoint'?'نقطة وسيطة':'عودة للمتجر';
+ const key=JSON.stringify(seq.map(p=>{const c=coordOf(p);return[c.lat,c.lng]}));
+ useEffect(()=>{let dead=false;setMarg({});
+  if(seq.length<2){setRoute(null);setRErr('');return}
+  setBusy(true);
+  const t=setTimeout(async()=>{try{const r=await osrm(seq.map(coordOf),true);if(dead)return;setRoute(r);setRErr('');
+   const cust=seq.filter(p=>p.type==='customer');
+   if(cust.length>1){const o={};await Promise.all(cust.map(async c=>{try{const x=await osrm(seq.filter(p=>p!==c).map(coordOf),false);o[c.id]=Math.max(0,(r.distance-x.distance)/1000)}catch(e){}}));if(!dead)setMarg(o)}
+  }catch(e){if(!dead){setRoute(null);setRErr(e.message)}}if(!dead)setBusy(false)},400);
+  return()=>{dead=true;clearTimeout(t)}},[key]);
+
+ const addPoint=(type,lat,lng)=>{setPts(ps=>{if(type==='store'){const i=ps.findIndex(p=>p.type==='store');return i>=0?ps.map((p,k)=>k===i?{...p,lat,lng}:p):[{id:nid(),type,lat,lng},...ps]}return[...ps,{id:nid(),type,lat,lng}]});if(type==='store')setMode('customer')};
+ const move=(id,d)=>setPts(ps=>{const i=ps.findIndex(p=>p.id===id),j=i+d,lo=ps[0]?.type==='store'?1:0;if(j<lo||j>=ps.length)return ps;const c=[...ps];[c[i],c[j]]=[c[j],c[i]];return c});
+ const markers=useMemo(()=>pts.filter(p=>p.type!=='return').map(p=>({...p,n:seq.indexOf(p)+1})),[pts,seq]);
+ const geo=route?route.geometry:null;
+ const set=k=>e=>setF({...f,[k]:e.target.value});
+
+ const C=useMemo(()=>{const manual=!route&&f.manKm!==''&&+f.manKm>0,km=route?route.distance/1000:manual?+f.manKm:NaN;
+  let air=0;for(let i=1;i<seq.length;i++)air+=hav(coordOf(seq[i-1]),coordOf(seq[i]));
+  const min=f.autoT&&route?route.duration/60:+f.tmin||0,liters=f.cmode==='kmpl'?km/+f.cons:km*+f.cons/100,fuel=liters*+f.price,
+   hourly=+f.salary/+f.days/+f.hrs,emp=hourly*min/60,mkm=+f.maint/+f.mkm,maint=mkm*km,extra=+f.extra||0,total=fuel+emp+maint+extra;
+  const cust=seq.filter(p=>p.type==='customer'),orders=cust.length,sw=cust.reduce((a,c)=>a+(marg[c.id]||0),0);
+  const mg=f.alloc==='marg'&&route&&orders>1&&sw>0&&cust.every(c=>marg[c.id]!==undefined);
+  const method=mg?'حسب المسافة الإضافية لكل طلب (الفرق بين مسافة الرحلة كاملة ومسافتها بدون هذا العميل، ثم توزيع نسبي)':f.alloc==='marg'?'بالتساوي (تعذّر حساب المسافة الإضافية — يتطلب مساراً عبر OSRM وأكثر من عميل)':'بالتساوي بين الطلبات';
+  const shares=cust.map((c,i)=>({n:'عميل '+(i+1),w:marg[c.id],cost:mg?total*marg[c.id]/sw:total/orders}));
+  return{manual,km,air,min,liters,fuel,hourly,emp,mkm,maint,extra,total,orders,perKm:total/km,perOrder:total/orders,shares,method,ok:isFinite(km)}},[route,f,seq,marg,pts]);
+ const ok=C.ok;
+
+ const stepUI=[
+ <div className="grid md:grid-cols-[360px_1fr] gap-5">
+  <Panel>
+   <div className="flex flex-wrap gap-2">{[['store','المتجر'],['customer','+ عميل'],['waypoint','+ نقطة وسيطة']].map(([m,l])=><Btn key={m} on={mode===m} onClick={()=>setMode(m)}>{l}</Btn>)}</div>
+   <p className="text-sm text-neutral-500 mt-3">{{store:'انقر على الخريطة لتحديد المتجر.',customer:'انقر على الخريطة لإضافة عميل.',waypoint:'انقر على الخريطة لإضافة نقطة وسيطة.'}[mode]}</p>
+   <Fld l="إحداثيات يدوية (lat, lng) ثم Enter"><Inp placeholder="35.9300, 36.6300" onKeyDown={e=>{if(e.key!=='Enter')return;const c=pl(e.target.value);if(!c||Math.abs(c.lat)>90||Math.abs(c.lng)>180)return alert('صيغة غير صحيحة: lat, lng');addPoint(store?mode:'store',c.lat,c.lng);e.target.value=''}}/></Fld>
+   <div className="flex gap-2 mt-4"><Btn onClick={()=>store?setPts(ps=>[...ps,{id:nid(),type:'return'}]):alert('حدد المتجر أولاً')}>+ عودة للمتجر</Btn><Btn onClick={()=>confirm('مسح كل النقاط؟')&&(setPts([]),setMode('store'))}>مسح الكل</Btn></div>
+   <Chk l="العودة للمتجر في نهاية الرحلة" checked={f.retEnd} onChange={e=>setF({...f,retEnd:e.target.checked})}/>
+   <h3 className="mt-6 mb-2 font-bold text-lg">ترتيب التوقفات</h3>
+   {pts.length?pts.map((p,i)=>{const k=seq.indexOf(p),leg=k>0&&route&&route.legs[k-1]?` ← ${fmt(route.legs[k-1].distance/1000)} كم`:'';
+    return <div key={p.id} className="flex items-center gap-2 bg-neutral-100 rounded-xl px-3 py-3 mb-2 text-sm"><b>{i+1}</b>
+     <span className="flex-1">{LBL(p)}{p.type!=='return'&&<small className="text-neutral-500"> {p.lat.toFixed(4)}, {p.lng.toFixed(4)}</small>}{leg}</span>
+     {p.type!=='store'&&<><button className="w-7 h-7 rounded-full border bg-white" onClick={()=>move(p.id,-1)}>↑</button><button className="w-7 h-7 rounded-full border bg-white" onClick={()=>move(p.id,1)}>↓</button></>}
+     <button className="w-7 h-7 rounded-full border bg-white" onClick={()=>setPts(ps=>ps.filter(x=>x.id!==p.id))}>✕</button></div>}):<p className="text-sm text-neutral-500">لا توجد نقاط بعد.</p>}
+   <p className={`text-sm mt-3 ${rErr?'text-red-700 font-semibold':'text-neutral-500'}`}>{rErr?`تعذّر حساب المسار عبر OSRM (${rErr}). لن تُستبدل المسافة بالمسافة الجوية؛ أدخل مسافة الطريق يدوياً.`:busy?'جارٍ حساب مسار الطريق…':seq.length<2?(store?'أضف عميلاً واحداً على الأقل.':'حدد المتجر أولاً.'):'مسافة الطريق محسوبة عبر OSRM.'}</p>
+   {rErr&&<Fld l="مسافة الطريق يدوياً (كم) — مدخلة يدوياً"><Inp type="number" min="0" step="0.1" value={f.manKm} onChange={set('manKm')}/></Fld>}
+  </Panel>
+  <MapView markers={markers} geo={geo} h={600} onClick={(lat,lng)=>addPoint(mode,lat,lng)} onDrag={(id,lat,lng)=>setPts(ps=>ps.map(p=>p.id===id?{...p,lat,lng}:p))}/>
+ </div>,
+ <div className="max-w-lg">
+  <Fld l="سعر لتر الوقود (ل.س)"><Inp type="number" min="0" value={f.price} onChange={set('price')}/></Fld>
+  <Fld l="طريقة إدخال الاستهلاك"><select className="w-full h-14 px-4 rounded-xl border border-neutral-300 bg-white" value={f.cmode} onChange={set('cmode')}><option value="kmpl">كم / لتر</option><option value="l100">لتر / 100 كم</option></select></Fld>
+  <Fld l={f.cmode==='kmpl'?'الاستهلاك (كم / لتر)':'الاستهلاك (لتر / 100 كم)'}><Inp type="number" min="0" step="0.1" value={f.cons} onChange={set('cons')}/></Fld></div>,
+ <div className="max-w-lg">
+  <Fld l="راتب الموظف الشهري (ل.س)"><Inp type="number" min="0" value={f.salary} onChange={set('salary')}/></Fld>
+  <Fld l="أيام العمل الشهرية"><Inp type="number" min="1" value={f.days} onChange={set('days')}/></Fld>
+  <Fld l="ساعات العمل اليومية"><Inp type="number" min="1" value={f.hrs} onChange={set('hrs')}/></Fld>
+  <Chk l="زمن الرحلة تلقائي من المسار" checked={f.autoT} onChange={e=>setF({...f,autoT:e.target.checked})}/>
+  <Fld l="زمن تنفيذ الرحلة (دقيقة)"><Inp type="number" min="0" disabled={f.autoT&&!!route} value={f.autoT&&route?Math.round(C.min):f.tmin} onChange={set('tmin')}/></Fld>
+  <p className="text-sm text-neutral-500 mt-3">حصة تشغيلية من الراتب، وليست مبلغاً إضافياً لكل طلب.</p></div>,
+ <div className="max-w-lg">
+  <Fld l="تكلفة الصيانة الشهرية (ل.س)"><Inp type="number" min="0" value={f.maint} onChange={set('maint')}/></Fld>
+  <Fld l="متوسط المسافة الشهرية للمركبة (كم)"><Inp type="number" min="1" value={f.mkm} onChange={set('mkm')}/></Fld></div>,
+ <div className="max-w-2xl mx-auto">
+  <div className="max-w-lg"><Fld l="مصاريف إضافية (ل.س)"><Inp type="number" min="0" value={f.extra} onChange={set('extra')}/></Fld></div>
+  {!ok&&<p className="text-red-700 font-semibold text-sm mt-4">المسافة غير متوفرة — لا يمكن حساب التكلفة.</p>}
+  <Hero s="التكلفة الإجمالية" v={ok?fmt(C.total,0):'—'} u="ليرة سورية"/>
+  <table className="w-full"><tbody><Row a="الوقود" b={ok?fmt(C.fuel,0):'—'}/><Row a="الموظف (حصة تشغيلية)" b={ok?fmt(C.emp,0):'—'}/><Row a="الصيانة" b={ok?fmt(C.maint,0):'—'}/><Row a="مصاريف إضافية" b={fmt(C.extra,0)}/><Row tot a="الإجمالي" b={ok?fmt(C.total,0):'—'}/></tbody></table>
+  <p className="text-sm text-neutral-500 mt-3">التكلفة لكل كم: {ok?fmt(C.perKm,0):'—'} · عدد العملاء: {C.orders} · متوسط تكلفة الطلب: {ok&&C.orders?fmt(C.perOrder,0):'—'}</p>
+  {C.orders>1&&<div><h3 className="mt-8 mb-3 text-xl font-bold">توزيع التكلفة على الطلبات</h3>
+   <select className="w-full h-14 px-4 rounded-xl border border-neutral-300 bg-white" value={f.alloc} onChange={set('alloc')}><option value="eq">بالتساوي بين الطلبات</option><option value="marg">حسب المسافة الإضافية التي سببها كل طلب</option></select>
+   <p className="text-sm text-neutral-500 mt-3">الطريقة المطبقة: {C.method}</p>
+   {ok&&<table className="w-full"><tbody>{C.shares.map(s=><tr key={s.n} className="border-b border-neutral-100"><td className="py-4 px-2">{s.n}</td><td className="py-4 px-2 text-end text-neutral-500">{s.w!==undefined?fmt(s.w)+' كم إضافي':''}</td><td className="py-4 px-2 text-end tabular-nums">{fmt(s.cost,0)}</td></tr>)}</tbody></table>}</div>}
+  <div className="mt-8"><Btn pri onClick={()=>setTab('rep')}>عرض التقرير النهائي</Btn></div></div>];
+
+ const tabs=[['calc','الحاسبة'],['rep','Delivery Calculation Report'],['api','API']];
+ const T=(a,b)=><Row a={a} b={b}/>;
+ return <div>
+  <header className="print:hidden flex flex-wrap items-center gap-4 px-8 py-3.5 border-b border-neutral-200">
+   <h1 className="flex items-center gap-2 text-xl font-extrabold text-rausch"><span className="w-6 h-6 bg-rausch -rotate-45" style={{borderRadius:'50% 50% 50% 4px'}}/>Waslk <small className="text-neutral-500 font-medium text-sm">Delivery Operations Calculator</small></h1>
+   <div className="ms-auto flex gap-1 bg-neutral-100 border border-neutral-200 rounded-full p-1">{tabs.map(([k,l])=><button key={k} onClick={()=>setTab(k)} className={`px-4 py-2 rounded-full font-semibold ${tab===k?'bg-white shadow':''}`}>{l}</button>)}</div></header>
+  <main className="max-w-6xl mx-auto p-4 md:p-8">
+   {tab==='calc'&&<div><Head s={`الخطوة ${step+1} من 5`} t={NAMES[step]}/>{stepUI[step]}</div>}
+   {tab==='api'&&<ApiTab A={A} setA={setA} f={f} store={store}/>}
+   {tab==='rep'&&<Panel c="print:border-0">
+    <div className="print:hidden max-w-xs mb-3"><Btn pri onClick={()=>window.print()}>طباعة / حفظ PDF</Btn></div>
+    <h2 className="text-3xl font-extrabold text-rausch">Delivery Calculation Report</h2><p className="text-sm text-neutral-500">{new Date().toLocaleString('ar')}</p>
+    <h3 className="mt-6 mb-2 text-xl font-bold">معلومات الرحلة</h3>
+    <table className="w-full text-sm"><thead><tr className="text-neutral-500"><th className="text-start p-2">#</th><th className="text-start p-2">التوقف</th><th className="text-start p-2">الإحداثيات</th><th className="text-end p-2">المرحلة</th></tr></thead>
+     <tbody>{seq.map((p,i)=>{const c=coordOf(p);return <tr key={i} className="border-b border-neutral-100"><td className="p-2">{i+1}</td><td className="p-2">{LBL(p)}</td><td className="p-2">{p.type==='return'?'(موقع المتجر)':c.lat.toFixed(5)+', '+c.lng.toFixed(5)}</td><td className="p-2 text-end">{i&&route&&route.legs[i-1]?fmt(route.legs[i-1].distance/1000)+' كم':'—'}</td></tr>})}</tbody></table>
+    <table className="w-full mt-3"><tbody>{T('المسافة الجوية (للمقارنة فقط)',fmt(C.air)+' كم')}{T('المسافة الفعلية عبر الطرق'+(C.manual?' (مدخلة يدوياً)':''),ok?fmt(C.km)+' كم':'—')}{T('زمن الرحلة',fmt(C.min,0)+' دقيقة')}</tbody></table>
+    <h3 className="mt-6 mb-2 text-xl font-bold">تفاصيل التكلفة</h3>
+    <table className="w-full"><tbody>{T('سعر لتر الوقود',fmt(+f.price,0)+' ل.س')}{T('استهلاك المركبة',f.cons+(f.cmode==='kmpl'?' كم/لتر':' لتر/100كم'))}{T('الوقود المستهلك',ok?fmt(C.liters)+' لتر':'—')}{T('تكلفة الوقود',ok?fmt(C.fuel,0):'—')}
+     {T(`تكلفة الموظف (${fmt(C.hourly,0)}/ساعة × ${fmt(C.min/60)} ساعة)`,fmt(C.emp,0))}{T(`تكلفة الصيانة (${fmt(C.mkm)}/كم × ${ok?fmt(C.km):'—'} كم)`,ok?fmt(C.maint,0):'—')}{T('المصاريف الإضافية',fmt(C.extra,0))}</tbody></table>
+    <h3 className="mt-6 mb-2 text-xl font-bold">النتيجة</h3>
+    <table className="w-full"><tbody><Row tot a="التكلفة التشغيلية الإجمالية (ل.س)" b={ok?fmt(C.total,0):'—'}/>{T('عدد الطلبات المنفذة',C.orders)}{T('متوسط تكلفة الطلب',ok&&C.orders?fmt(C.perOrder,0):'—')}{T('التكلفة لكل كيلومتر',ok?fmt(C.perKm,0):'—')}</tbody></table>
+    {C.orders>1&&ok&&<div><h3 className="mt-6 mb-2 text-xl font-bold">توزيع التكلفة</h3><p className="text-sm text-neutral-500">{C.method}</p><table className="w-full"><tbody>{C.shares.map(s=>T(s.n,fmt(s.cost,0)))}</tbody></table></div>}
+    <p className="text-sm text-neutral-500 mt-4">ملاحظة: تكلفة الموظف حصة تشغيلية من الراتب وليست مبلغاً إضافياً بالضرورة.</p>
+    <div className="mt-5"><MapView markers={markers} geo={geo} h={340}/></div></Panel>}
+  </main>
+  {tab==='calc'&&<div className="print:hidden fixed inset-x-0 bottom-0 bg-white border-t border-neutral-200 z-[2000]">
+   <div className="h-1.5 bg-neutral-200"><i className="block h-full bg-neutral-900 transition-all" style={{width:(step+1)*20+'%'}}/></div>
+   <div className="max-w-6xl mx-auto px-8 py-3.5 flex justify-between items-center">
+    <button disabled={!step} onClick={()=>setStep(step-1)} className="underline font-semibold disabled:opacity-30">رجوع</button>
+    {step<4&&<button onClick={()=>setStep(step+1)} className="bg-rausch hover:bg-rausch2 text-white font-semibold rounded-full px-7 py-3">التالي</button>}</div></div>}
+ </div>}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
 </script>
 </body>
 </html>
